@@ -1,0 +1,16 @@
+{
+  "version": "0.1.6-saas.20261022-auditfix",
+  "scope": "Berhanu only",
+  "checks": {
+    "portalSignInRedirect": true,
+    "zeroPatientPercentages": true,
+    "amharicSaasDashboard": true,
+    "amharicNotifications": true,
+    "regionalBillingGuideAndLabels": true
+  },
+  "otpSent": false,
+  "patientDataChanged": false,
+  "settingsSaved": false,
+  "languageRestored": "en",
+  "automatedTestsPassed": 161
+}
