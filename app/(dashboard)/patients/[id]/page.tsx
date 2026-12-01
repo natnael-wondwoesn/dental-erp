@@ -85,6 +85,9 @@ type PatientRecall = {
   returnedAt?: string | null
 }
 
+/** Registration details btFana does not collect or show. */
+const BTFANA_HIDDEN_DETAILS = ['Birthday', 'Street address', 'City', 'ZIP code']
+
 export default function PatientDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const router = useRouter()
@@ -306,14 +309,19 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
                       : 'Not provided',
                   ],
                   ['Patient ID', patient.patientId],
-                ].map(([label, value]) => (
-                  <div key={label} className="border-b border-slate-100 pb-4">
-                    <p className="text-xs font-medium uppercase tracking-[.08em] text-slate-400">
-                      {t(label)}
-                    </p>
-                    <p className="mt-2 text-sm font-medium capitalize">{value}</p>
-                  </div>
-                ))}
+                ]
+                  .filter(
+                    ([label]) =>
+                      isBtfana === false || !BTFANA_HIDDEN_DETAILS.includes(label as string)
+                  )
+                  .map(([label, value]) => (
+                    <div key={label} className="border-b border-slate-100 pb-4">
+                      <p className="text-xs font-medium uppercase tracking-[.08em] text-slate-400">
+                        {t(label)}
+                      </p>
+                      <p className="mt-2 text-sm font-medium capitalize">{value}</p>
+                    </div>
+                  ))}
               </div>
             </section>
 
