@@ -265,6 +265,9 @@ export default function NewTreatmentPage() {
                 chiefComplaint: examCard.chiefComplaint,
                 diagnosis: examCard.diagnosis,
                 procedureNotes: examCard.treatmentDone,
+                followUpRequired: Boolean(examCard.appointedDate),
+                followUpDate: examCard.appointedDate || null,
+                followUpNotes: examCard.appointedDetails || null,
               }
             : {}),
         }),
@@ -286,6 +289,120 @@ export default function NewTreatmentPage() {
       setLoading(false)
     }
   }
+
+  const treatmentDetailsCard = (
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Stethoscope className="h-5 w-5" />
+            Treatment Details
+          </CardTitle>
+          <CardDescription>Select the doctor and procedure</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="doctor">Doctor *</Label>
+              <Select
+                value={formData.doctorId}
+                onValueChange={(value) => setFormData({ ...formData, doctorId: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select doctor" />
+                </SelectTrigger>
+                <SelectContent>
+                  {doctors.map((doctor) => (
+                    <SelectItem key={doctor.id} value={doctor.id}>
+                      Dr. {doctor.firstName} {doctor.lastName}
+                      {doctor.specialization && ` - ${doctor.specialization}`}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="procedure">Procedure *</Label>
+              <Select value={formData.procedureId} onValueChange={handleProcedureSelect}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select procedure" />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(groupedProcedures).map(([category, procs]) => (
+                    <div key={category}>
+                      <div className="px-2 py-1.5 text-sm font-semibold text-muted-foreground">
+                        {procedureCategoryConfig[category]?.label || category}
+                      </div>
+                      {procs.map((proc) => (
+                        <SelectItem key={proc.id} value={proc.id}>
+                          {proc.code} - {proc.name} ({formatCurrency(proc.basePrice)})
+                        </SelectItem>
+                      ))}
+                    </div>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {selectedProcedure && (
+            <div className="p-4 bg-muted/50 rounded-lg">
+              <div className="font-medium">{selectedProcedure.name}</div>
+              {selectedProcedure.description && (
+                <p className="text-sm text-muted-foreground mt-1">
+                  {selectedProcedure.description}
+                </p>
+              )}
+              <div className="flex gap-4 mt-2 text-sm">
+                <span>Duration: {selectedProcedure.defaultDuration} min</span>
+                <span>Base Price: {formatCurrency(selectedProcedure.basePrice)}</span>
+              </div>
+            </div>
+          )}
+
+          <div className="space-y-2">
+            <Label htmlFor="cost">Treatment Cost</Label>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label="Decrease treatment cost by 100 ETB"
+                onClick={() => adjustCost(-COST_STEP)}
+              >
+                <Minus className="h-4 w-4" />
+              </Button>
+              <Input
+                id="cost"
+                type="number"
+                min="0"
+                step="any"
+                value={formData.cost}
+                onChange={(e) => setFormData({ ...formData, cost: e.target.value })}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                    e.preventDefault()
+                    adjustCost(e.key === 'ArrowUp' ? COST_STEP : -COST_STEP)
+                  }
+                }}
+                placeholder="Enter treatment cost"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label="Increase treatment cost by 100 ETB"
+                onClick={() => adjustCost(COST_STEP)}
+              >
+                <Plus className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </>
+  )
 
   return (
     <div className="space-y-6">
@@ -388,119 +505,10 @@ export default function NewTreatmentPage() {
           </CardContent>
         </Card>
 
-        {/* Doctor and Procedure */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Stethoscope className="h-5 w-5" />
-              Treatment Details
-            </CardTitle>
-            <CardDescription>Select the doctor and procedure</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="doctor">Doctor *</Label>
-                <Select
-                  value={formData.doctorId}
-                  onValueChange={(value) => setFormData({ ...formData, doctorId: value })}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select doctor" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {doctors.map((doctor) => (
-                      <SelectItem key={doctor.id} value={doctor.id}>
-                        Dr. {doctor.firstName} {doctor.lastName}
-                        {doctor.specialization && ` - ${doctor.specialization}`}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="procedure">Procedure *</Label>
-                <Select value={formData.procedureId} onValueChange={handleProcedureSelect}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select procedure" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(groupedProcedures).map(([category, procs]) => (
-                      <div key={category}>
-                        <div className="px-2 py-1.5 text-sm font-semibold text-muted-foreground">
-                          {procedureCategoryConfig[category]?.label || category}
-                        </div>
-                        {procs.map((proc) => (
-                          <SelectItem key={proc.id} value={proc.id}>
-                            {proc.code} - {proc.name} ({formatCurrency(proc.basePrice)})
-                          </SelectItem>
-                        ))}
-                      </div>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            {selectedProcedure && (
-              <div className="p-4 bg-muted/50 rounded-lg">
-                <div className="font-medium">{selectedProcedure.name}</div>
-                {selectedProcedure.description && (
-                  <p className="text-sm text-muted-foreground mt-1">
-                    {selectedProcedure.description}
-                  </p>
-                )}
-                <div className="flex gap-4 mt-2 text-sm">
-                  <span>Duration: {selectedProcedure.defaultDuration} min</span>
-                  <span>Base Price: {formatCurrency(selectedProcedure.basePrice)}</span>
-                </div>
-              </div>
-            )}
-
-            <div className="space-y-2">
-              <Label htmlFor="cost">Treatment Cost</Label>
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  aria-label="Decrease treatment cost by 100 ETB"
-                  onClick={() => adjustCost(-COST_STEP)}
-                >
-                  <Minus className="h-4 w-4" />
-                </Button>
-                <Input
-                  id="cost"
-                  type="number"
-                  min="0"
-                  step="any"
-                  value={formData.cost}
-                  onChange={(e) => setFormData({ ...formData, cost: e.target.value })}
-                  onKeyDown={(e) => {
-                    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-                      e.preventDefault()
-                      adjustCost(e.key === 'ArrowUp' ? COST_STEP : -COST_STEP)
-                    }
-                  }}
-                  placeholder="Enter treatment cost"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  aria-label="Increase treatment cost by 100 ETB"
-                  onClick={() => adjustCost(COST_STEP)}
-                >
-                  <Plus className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        {!useExamCard && treatmentDetailsCard}
 
         {/* Dental Chart */}
-        {selectedPatient && (
+        {selectedPatient && !useExamCard && (
           <DentalChart
             patientId={selectedPatient.id}
             selectedTeeth={formData.toothNumbers}
@@ -509,11 +517,14 @@ export default function NewTreatmentPage() {
         )}
 
         {useExamCard ? (
-          <Card>
-            <CardContent className="pt-6">
-              <AbiyExamCardForm value={examCard} onChange={setExamCard} />
-            </CardContent>
-          </Card>
+          <>
+            <Card>
+              <CardContent className="pt-6">
+                <AbiyExamCardForm value={examCard} onChange={setExamCard} />
+              </CardContent>
+            </Card>
+            {treatmentDetailsCard}
+          </>
         ) : (
           <>
             {/* Clinical Notes */}
@@ -781,36 +792,40 @@ export default function NewTreatmentPage() {
           </>
         )}
 
-        {/* Follow-up */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Follow-up</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="followUpRequired"
-                checked={formData.followUpRequired}
-                onCheckedChange={(checked) =>
-                  setFormData({ ...formData, followUpRequired: checked as boolean })
-                }
-              />
-              <Label htmlFor="followUpRequired">Follow-up required</Label>
-            </div>
+        {!useExamCard && (
+          <>
+            {/* Follow-up */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Follow-up</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="followUpRequired"
+                    checked={formData.followUpRequired}
+                    onCheckedChange={(checked) =>
+                      setFormData({ ...formData, followUpRequired: checked as boolean })
+                    }
+                  />
+                  <Label htmlFor="followUpRequired">Follow-up required</Label>
+                </div>
 
-            {formData.followUpRequired && (
-              <div className="space-y-2">
-                <Label htmlFor="followUpDate">Follow-up Date</Label>
-                <Input
-                  id="followUpDate"
-                  type="date"
-                  value={formData.followUpDate}
-                  onChange={(e) => setFormData({ ...formData, followUpDate: e.target.value })}
-                />
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                {formData.followUpRequired && (
+                  <div className="space-y-2">
+                    <Label htmlFor="followUpDate">Follow-up Date</Label>
+                    <Input
+                      id="followUpDate"
+                      type="date"
+                      value={formData.followUpDate}
+                      onChange={(e) => setFormData({ ...formData, followUpDate: e.target.value })}
+                    />
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </>
+        )}
 
         {/* Actions */}
         <div className="flex justify-end gap-4">

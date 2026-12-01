@@ -90,7 +90,7 @@ const TEXT_LIMITS = {
   diagnosis: 4000,
   treatmentPlane: 4000,
   treatmentDone: 4000,
-  appointedDetails: 500,
+  appointedDetails: 191,
 } as const
 const BOOLEANS = [
   'drugAllergy',

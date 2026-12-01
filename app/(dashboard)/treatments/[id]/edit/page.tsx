@@ -66,6 +66,8 @@ export default function EditTreatmentPage({ params }: { params: Promise<{ id: st
               chiefComplaint: result.chiefComplaint || '',
               diagnosis: result.diagnosis || '',
               treatmentDone: result.procedureNotes || '',
+              appointedDate: result.followUpDate ? result.followUpDate.slice(0, 10) : '',
+              appointedDetails: result.followUpNotes || '',
             }
           )
         }
@@ -108,6 +110,9 @@ export default function EditTreatmentPage({ params }: { params: Promise<{ id: st
                 chiefComplaint: examCard.chiefComplaint,
                 diagnosis: examCard.diagnosis,
                 procedureNotes: examCard.treatmentDone,
+                followUpRequired: Boolean(examCard.appointedDate),
+                followUpDate: examCard.appointedDate || null,
+                followUpNotes: examCard.appointedDetails || null,
               }
             : {}),
         }),
@@ -213,28 +218,30 @@ export default function EditTreatmentPage({ params }: { params: Promise<{ id: st
             </CardContent>
           </Card>
         )}
-        <Card>
-          <CardHeader>
-            <CardTitle>Follow-up</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-5 sm:grid-cols-2">
-            <label className="flex items-center gap-3">
-              <Checkbox
-                checked={form.followUpRequired}
-                onCheckedChange={(checked) => set('followUpRequired', checked === true)}
-              />{' '}
-              Follow-up required
-            </label>
-            <Field label="Follow-up date">
-              <Input
-                type="date"
-                disabled={!form.followUpRequired}
-                value={form.followUpDate}
-                onChange={(event) => set('followUpDate', event.target.value)}
-              />
-            </Field>
-          </CardContent>
-        </Card>
+        {!useExamCard && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Follow-up</CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-5 sm:grid-cols-2">
+              <label className="flex items-center gap-3">
+                <Checkbox
+                  checked={form.followUpRequired}
+                  onCheckedChange={(checked) => set('followUpRequired', checked === true)}
+                />{' '}
+                Follow-up required
+              </label>
+              <Field label="Follow-up date">
+                <Input
+                  type="date"
+                  disabled={!form.followUpRequired}
+                  value={form.followUpDate}
+                  onChange={(event) => set('followUpDate', event.target.value)}
+                />
+              </Field>
+            </CardContent>
+          </Card>
+        )}
         <div className="flex justify-end gap-2">
           <Link href={`/treatments/${id}`}>
             <Button type="button" variant="outline">

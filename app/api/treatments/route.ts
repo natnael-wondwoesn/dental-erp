@@ -193,6 +193,7 @@ export async function POST(request: NextRequest) {
       complications,
       followUpRequired = false,
       followUpDate,
+      followUpNotes,
       cost,
       diagnosisInk,
       diagnosisInkDevice,
@@ -274,6 +275,7 @@ export async function POST(request: NextRequest) {
         complications,
         followUpRequired,
         followUpDate: followUpDate ? new Date(followUpDate) : null,
+        followUpNotes: typeof followUpNotes === 'string' ? followUpNotes.slice(0, 191) : null,
         cost: cost || procedure.basePrice,
         status: 'PLANNED',
         clinicalInkNotes: inkDocument

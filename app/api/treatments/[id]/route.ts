@@ -148,6 +148,9 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     if (body.followUpRequired !== undefined) updateData.followUpRequired = body.followUpRequired
     if (body.followUpDate !== undefined)
       updateData.followUpDate = body.followUpDate ? new Date(body.followUpDate) : null
+    if (body.followUpNotes !== undefined)
+      updateData.followUpNotes =
+        typeof body.followUpNotes === 'string' ? body.followUpNotes.slice(0, 191) : null
     if (body.cost !== undefined) updateData.cost = body.cost
 
     // Handle status changes
