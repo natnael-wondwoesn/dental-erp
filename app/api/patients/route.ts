@@ -73,6 +73,7 @@ export async function GET(request: NextRequest) {
           age: true,
           bloodGroup: true,
           city: true,
+          address: true,
         },
         orderBy: { createdAt: 'desc' },
         skip: all ? undefined : skip,

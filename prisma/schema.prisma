@@ -918,6 +918,7 @@ model Treatment {
   chiefComplaint String? @db.Text
   diagnosis      String? @db.Text
   clinicalSheet  String? @db.Text
+  examCard       String? @db.LongText
   findings       String? @db.Text
   procedureNotes String? @db.Text
 

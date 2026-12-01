@@ -19,6 +19,8 @@ import {
 } from '@/components/ui/select'
 import { ArrowLeft, Search, User, Stethoscope, Save, AlertCircle, Plus, Minus } from 'lucide-react'
 import { DentalChart } from '@/components/treatments/dental-chart'
+import { AbiyExamCardForm } from '@/components/treatments/abiy-exam-card'
+import { EMPTY_ABIY_EXAM_CARD, isAbiyClinic, type AbiyExamCard } from '@/lib/abiy-exam-card'
 import { procedureCategoryConfig, formatCurrency } from '@/lib/treatment-utils'
 import { VoiceInput } from '@/components/clinical/voice-input'
 import { HandwritingPad } from '@/components/clinical/handwriting-pad'
@@ -35,6 +37,9 @@ interface Patient {
   lastName: string
   phone: string
   email: string | null
+  gender?: string | null
+  age?: number | null
+  address?: string | null
 }
 
 interface Doctor {
@@ -77,6 +82,22 @@ export default function NewTreatmentPage() {
     }),
   }))
 
+  // D/R Abiy follows its paper Examination Card instead of the generic clinical notes.
+  const [useExamCard, setUseExamCard] = useState(false)
+  const [examCard, setExamCard] = useState<AbiyExamCard>(() => ({
+    ...EMPTY_ABIY_EXAM_CARD,
+    date: new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Addis_Ababa' }),
+  }))
+
+  useEffect(() => {
+    fetch('/api/tenant-branding', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((profile) =>
+        setUseExamCard(isAbiyClinic(window.location.hostname, profile?.name || ''))
+      )
+      .catch(() => undefined)
+  }, [])
+
   // Form state
   const [formData, setFormData] = useState({
     patientId: preselectedPatientId || '',
@@ -96,6 +117,28 @@ export default function NewTreatmentPage() {
 
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null)
   const [selectedProcedure, setSelectedProcedure] = useState<Procedure | null>(null)
+
+  // Identity details come from the patient's record. Medical information is never filled in.
+  useEffect(() => {
+    if (!useExamCard || !selectedPatient) return
+    const age = selectedPatient.age != null ? String(selectedPatient.age) : ''
+    const sex =
+      selectedPatient.gender === 'MALE'
+        ? 'Male'
+        : selectedPatient.gender === 'FEMALE'
+          ? 'Female'
+          : ''
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setExamCard((c) => ({
+      ...c,
+      patientName: `${selectedPatient.firstName} ${selectedPatient.lastName}`.trim(),
+      cardNo: selectedPatient.patientId,
+      sex,
+      age,
+      address: selectedPatient.address || '',
+      tel: selectedPatient.phone || '',
+    }))
+  }, [useExamCard, selectedPatient])
 
   // Fetch initial data
   useEffect(() => {
@@ -215,7 +258,15 @@ export default function NewTreatmentPage() {
           cost: formData.cost ? parseFloat(formData.cost) : null,
           diagnosisInk: diagnosisInk?.strokes.length ? diagnosisInk : null,
           diagnosisInkDevice: navigator.userAgent,
-          clinicalSheet,
+          clinicalSheet: useExamCard ? null : clinicalSheet,
+          ...(useExamCard
+            ? {
+                examCard,
+                chiefComplaint: examCard.chiefComplaint,
+                diagnosis: examCard.diagnosis,
+                procedureNotes: examCard.treatmentDone,
+              }
+            : {}),
         }),
       })
 
@@ -457,262 +508,278 @@ export default function NewTreatmentPage() {
           />
         )}
 
-        {/* Clinical Notes */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Clinical Notes</CardTitle>
-            <CardDescription>Document the clinical findings and treatment notes</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="diagnosis">Diagnosis</Label>
-              <Textarea
-                id="diagnosis"
-                value={formData.diagnosis}
-                onChange={(e) => setFormData({ ...formData, diagnosis: e.target.value })}
-                placeholder="Clinical diagnosis..."
-                rows={2}
-              />
-            </div>
-
-            <div className="space-y-5 rounded-xl border bg-muted/20 p-4">
-              <div>
-                <h3 className="font-semibold">Clinical Assessment Sheet</h3>
-                <p className="text-sm text-muted-foreground">
-                  Complete the fields from the clinic treatment sheet.
-                </p>
-              </div>
-
-              <div className="grid gap-4 md:grid-cols-2">
+        {useExamCard ? (
+          <Card>
+            <CardContent className="pt-6">
+              <AbiyExamCardForm value={examCard} onChange={setExamCard} />
+            </CardContent>
+          </Card>
+        ) : (
+          <>
+            {/* Clinical Notes */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Clinical Notes</CardTitle>
+                <CardDescription>
+                  Document the clinical findings and treatment notes
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="treatmentDate">Date</Label>
-                  <Input
-                    id="treatmentDate"
-                    type="date"
-                    value={clinicalSheet.treatmentDate}
-                    onChange={(e) =>
-                      setClinicalSheet({ ...clinicalSheet, treatmentDate: e.target.value })
-                    }
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="clinicalTreatment">Treatment</Label>
-                  <Input
-                    id="clinicalTreatment"
-                    value={selectedProcedure?.name || ''}
-                    placeholder="Select a procedure above"
-                    readOnly
-                  />
-                </div>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="space-y-2">
-                  <Label htmlFor="temperatureC">T°C</Label>
-                  <Input
-                    id="temperatureC"
-                    inputMode="decimal"
-                    value={clinicalSheet.temperatureC}
-                    onChange={(e) =>
-                      setClinicalSheet({ ...clinicalSheet, temperatureC: e.target.value })
-                    }
-                    placeholder="36.8"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="bloodPressure">BP</Label>
-                  <Input
-                    id="bloodPressure"
-                    value={clinicalSheet.bloodPressure}
-                    onChange={(e) =>
-                      setClinicalSheet({ ...clinicalSheet, bloodPressure: e.target.value })
-                    }
-                    placeholder="120/80"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="spo2">SpO₂ (%)</Label>
-                  <Input
-                    id="spo2"
-                    inputMode="numeric"
-                    value={clinicalSheet.spo2}
-                    onChange={(e) => setClinicalSheet({ ...clinicalSheet, spo2: e.target.value })}
-                    placeholder="98"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="pulseRate">PR (bpm)</Label>
-                  <Input
-                    id="pulseRate"
-                    inputMode="numeric"
-                    value={clinicalSheet.pulseRate}
-                    onChange={(e) =>
-                      setClinicalSheet({ ...clinicalSheet, pulseRate: e.target.value })
-                    }
-                    placeholder="72"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="chiefComplaint">C/C — Chief Complaint</Label>
-                <Textarea
-                  id="chiefComplaint"
-                  value={formData.chiefComplaint}
-                  onChange={(e) => setFormData({ ...formData, chiefComplaint: e.target.value })}
-                  placeholder="Patient's main concern or reason for visit..."
-                  rows={2}
-                />
-              </div>
-
-              {(
-                [
-                  [
-                    'historyPresentIllness',
-                    'HPI — History of Present Illness',
-                    'History and progression of the current complaint...',
-                  ],
-                  [
-                    'pastMedicalHistory',
-                    'PMX — Past Medical History',
-                    'Relevant medical history...',
-                  ],
-                  [
-                    'provisionalDiagnosis',
-                    'PDX — Provisional Diagnosis',
-                    'Provisional clinical diagnosis...',
-                  ],
-                  [
-                    'extraoralExamination',
-                    'EOE — Extraoral Examination',
-                    'Extraoral examination findings...',
-                  ],
-                  [
-                    'intraoralExamination',
-                    'IOE — Intraoral Examination',
-                    'Intraoral examination findings...',
-                  ],
-                  ['assessment', 'ASS — Assessment', 'Clinical assessment...'],
-                  [
-                    'prescriptionPlan',
-                    'RXP — Prescription / Treatment Plan',
-                    'Prescription and treatment plan...',
-                  ],
-                ] as const
-              ).map(([field, label, placeholder]) => (
-                <div key={field} className="space-y-2">
-                  <Label htmlFor={field}>{label}</Label>
+                  <Label htmlFor="diagnosis">Diagnosis</Label>
                   <Textarea
-                    id={field}
-                    value={clinicalSheet[field]}
-                    onChange={(e) =>
-                      setClinicalSheet({ ...clinicalSheet, [field]: e.target.value })
-                    }
-                    placeholder={placeholder}
+                    id="diagnosis"
+                    value={formData.diagnosis}
+                    onChange={(e) => setFormData({ ...formData, diagnosis: e.target.value })}
+                    placeholder="Clinical diagnosis..."
                     rows={2}
                   />
                 </div>
-              ))}
 
-              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-5 rounded-xl border bg-muted/20 p-4">
+                  <div>
+                    <h3 className="font-semibold">Clinical Assessment Sheet</h3>
+                    <p className="text-sm text-muted-foreground">
+                      Complete the fields from the clinic treatment sheet.
+                    </p>
+                  </div>
+
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="treatmentDate">Date</Label>
+                      <Input
+                        id="treatmentDate"
+                        type="date"
+                        value={clinicalSheet.treatmentDate}
+                        onChange={(e) =>
+                          setClinicalSheet({ ...clinicalSheet, treatmentDate: e.target.value })
+                        }
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="clinicalTreatment">Treatment</Label>
+                      <Input
+                        id="clinicalTreatment"
+                        value={selectedProcedure?.name || ''}
+                        placeholder="Select a procedure above"
+                        readOnly
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="temperatureC">T°C</Label>
+                      <Input
+                        id="temperatureC"
+                        inputMode="decimal"
+                        value={clinicalSheet.temperatureC}
+                        onChange={(e) =>
+                          setClinicalSheet({ ...clinicalSheet, temperatureC: e.target.value })
+                        }
+                        placeholder="36.8"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="bloodPressure">BP</Label>
+                      <Input
+                        id="bloodPressure"
+                        value={clinicalSheet.bloodPressure}
+                        onChange={(e) =>
+                          setClinicalSheet({ ...clinicalSheet, bloodPressure: e.target.value })
+                        }
+                        placeholder="120/80"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="spo2">SpO₂ (%)</Label>
+                      <Input
+                        id="spo2"
+                        inputMode="numeric"
+                        value={clinicalSheet.spo2}
+                        onChange={(e) =>
+                          setClinicalSheet({ ...clinicalSheet, spo2: e.target.value })
+                        }
+                        placeholder="98"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="pulseRate">PR (bpm)</Label>
+                      <Input
+                        id="pulseRate"
+                        inputMode="numeric"
+                        value={clinicalSheet.pulseRate}
+                        onChange={(e) =>
+                          setClinicalSheet({ ...clinicalSheet, pulseRate: e.target.value })
+                        }
+                        placeholder="72"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="chiefComplaint">C/C — Chief Complaint</Label>
+                    <Textarea
+                      id="chiefComplaint"
+                      value={formData.chiefComplaint}
+                      onChange={(e) => setFormData({ ...formData, chiefComplaint: e.target.value })}
+                      placeholder="Patient's main concern or reason for visit..."
+                      rows={2}
+                    />
+                  </div>
+
+                  {(
+                    [
+                      [
+                        'historyPresentIllness',
+                        'HPI — History of Present Illness',
+                        'History and progression of the current complaint...',
+                      ],
+                      [
+                        'pastMedicalHistory',
+                        'PMX — Past Medical History',
+                        'Relevant medical history...',
+                      ],
+                      [
+                        'provisionalDiagnosis',
+                        'PDX — Provisional Diagnosis',
+                        'Provisional clinical diagnosis...',
+                      ],
+                      [
+                        'extraoralExamination',
+                        'EOE — Extraoral Examination',
+                        'Extraoral examination findings...',
+                      ],
+                      [
+                        'intraoralExamination',
+                        'IOE — Intraoral Examination',
+                        'Intraoral examination findings...',
+                      ],
+                      ['assessment', 'ASS — Assessment', 'Clinical assessment...'],
+                      [
+                        'prescriptionPlan',
+                        'RXP — Prescription / Treatment Plan',
+                        'Prescription and treatment plan...',
+                      ],
+                    ] as const
+                  ).map(([field, label, placeholder]) => (
+                    <div key={field} className="space-y-2">
+                      <Label htmlFor={field}>{label}</Label>
+                      <Textarea
+                        id={field}
+                        value={clinicalSheet[field]}
+                        onChange={(e) =>
+                          setClinicalSheet({ ...clinicalSheet, [field]: e.target.value })
+                        }
+                        placeholder={placeholder}
+                        rows={2}
+                      />
+                    </div>
+                  ))}
+
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="nextAppointment">APPT — Next Appointment</Label>
+                      <Input
+                        id="nextAppointment"
+                        type="date"
+                        value={clinicalSheet.nextAppointment}
+                        onChange={(e) =>
+                          setClinicalSheet({ ...clinicalSheet, nextAppointment: e.target.value })
+                        }
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="clinicalDoctor">Dr.</Label>
+                      <Input
+                        id="clinicalDoctor"
+                        value={
+                          formData.doctorId
+                            ? `Dr. ${doctors.find((doctor) => doctor.id === formData.doctorId)?.firstName || ''} ${doctors.find((doctor) => doctor.id === formData.doctorId)?.lastName || ''}`.trim()
+                            : ''
+                        }
+                        placeholder="Select a doctor above"
+                        readOnly
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Doctor Signature</Label>
+                    <SignaturePad
+                      value={clinicalSheet.doctorSignature}
+                      onChange={(doctorSignature) =>
+                        setClinicalSheet({ ...clinicalSheet, doctorSignature })
+                      }
+                    />
+                  </div>
+                </div>
+
+                {handwritingEnabled && selectedPatient && (
+                  <div className="space-y-2">
+                    <div>
+                      <Label>Handwritten diagnosis</Label>
+                      <p className="text-sm text-muted-foreground">
+                        Write naturally with an S Pen or stylus. Keep the typed diagnosis above for
+                        search and reports.
+                      </p>
+                    </div>
+                    <HandwritingPad
+                      value={diagnosisInk}
+                      onChange={setDiagnosisInk}
+                      draftKey={`diagnosis-ink:${selectedPatient.id}:new-treatment`}
+                    />
+                  </div>
+                )}
+
                 <div className="space-y-2">
-                  <Label htmlFor="nextAppointment">APPT — Next Appointment</Label>
-                  <Input
-                    id="nextAppointment"
-                    type="date"
-                    value={clinicalSheet.nextAppointment}
-                    onChange={(e) =>
-                      setClinicalSheet({ ...clinicalSheet, nextAppointment: e.target.value })
-                    }
+                  <Label htmlFor="findings">Clinical Findings</Label>
+                  <Textarea
+                    id="findings"
+                    value={formData.findings}
+                    onChange={(e) => setFormData({ ...formData, findings: e.target.value })}
+                    placeholder="Examination findings..."
+                    rows={2}
                   />
                 </div>
+
                 <div className="space-y-2">
-                  <Label htmlFor="clinicalDoctor">Dr.</Label>
-                  <Input
-                    id="clinicalDoctor"
-                    value={
-                      formData.doctorId
-                        ? `Dr. ${doctors.find((doctor) => doctor.id === formData.doctorId)?.firstName || ''} ${doctors.find((doctor) => doctor.id === formData.doctorId)?.lastName || ''}`.trim()
-                        : ''
-                    }
-                    placeholder="Select a doctor above"
-                    readOnly
+                  <div className="flex items-center gap-2">
+                    <Label htmlFor="procedureNotes">Procedure Notes</Label>
+                    <VoiceInput
+                      onTranscript={(text) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          procedureNotes: prev.procedureNotes
+                            ? prev.procedureNotes + ' ' + text
+                            : text,
+                        }))
+                      }
+                    />
+                  </div>
+                  <Textarea
+                    id="procedureNotes"
+                    value={formData.procedureNotes}
+                    onChange={(e) => setFormData({ ...formData, procedureNotes: e.target.value })}
+                    placeholder="Details of the procedure performed... (use mic for voice dictation)"
+                    rows={3}
                   />
                 </div>
-              </div>
 
-              <div className="space-y-2">
-                <Label>Doctor Signature</Label>
-                <SignaturePad
-                  value={clinicalSheet.doctorSignature}
-                  onChange={(doctorSignature) =>
-                    setClinicalSheet({ ...clinicalSheet, doctorSignature })
-                  }
-                />
-              </div>
-            </div>
-
-            {handwritingEnabled && selectedPatient && (
-              <div className="space-y-2">
-                <div>
-                  <Label>Handwritten diagnosis</Label>
-                  <p className="text-sm text-muted-foreground">
-                    Write naturally with an S Pen or stylus. Keep the typed diagnosis above for
-                    search and reports.
-                  </p>
+                <div className="space-y-2">
+                  <Label htmlFor="materialsUsed">Materials Used</Label>
+                  <Textarea
+                    id="materialsUsed"
+                    value={formData.materialsUsed}
+                    onChange={(e) => setFormData({ ...formData, materialsUsed: e.target.value })}
+                    placeholder="List of materials and supplies used..."
+                    rows={2}
+                  />
                 </div>
-                <HandwritingPad
-                  value={diagnosisInk}
-                  onChange={setDiagnosisInk}
-                  draftKey={`diagnosis-ink:${selectedPatient.id}:new-treatment`}
-                />
-              </div>
-            )}
-
-            <div className="space-y-2">
-              <Label htmlFor="findings">Clinical Findings</Label>
-              <Textarea
-                id="findings"
-                value={formData.findings}
-                onChange={(e) => setFormData({ ...formData, findings: e.target.value })}
-                placeholder="Examination findings..."
-                rows={2}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <Label htmlFor="procedureNotes">Procedure Notes</Label>
-                <VoiceInput
-                  onTranscript={(text) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      procedureNotes: prev.procedureNotes ? prev.procedureNotes + ' ' + text : text,
-                    }))
-                  }
-                />
-              </div>
-              <Textarea
-                id="procedureNotes"
-                value={formData.procedureNotes}
-                onChange={(e) => setFormData({ ...formData, procedureNotes: e.target.value })}
-                placeholder="Details of the procedure performed... (use mic for voice dictation)"
-                rows={3}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="materialsUsed">Materials Used</Label>
-              <Textarea
-                id="materialsUsed"
-                value={formData.materialsUsed}
-                onChange={(e) => setFormData({ ...formData, materialsUsed: e.target.value })}
-                placeholder="List of materials and supplies used..."
-                rows={2}
-              />
-            </div>
-          </CardContent>
-        </Card>
+              </CardContent>
+            </Card>
+          </>
+        )}
 
         {/* Follow-up */}
         <Card>
