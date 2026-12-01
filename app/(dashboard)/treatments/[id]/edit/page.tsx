@@ -10,6 +10,13 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { AbiyExamCardForm } from '@/components/treatments/abiy-exam-card'
+import {
+  EMPTY_ABIY_EXAM_CARD,
+  isAbiyClinic,
+  parseAbiyExamCard,
+  type AbiyExamCard,
+} from '@/lib/abiy-exam-card'
 
 export default function EditTreatmentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
@@ -17,6 +24,8 @@ export default function EditTreatmentPage({ params }: { params: Promise<{ id: st
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [title, setTitle] = useState('Treatment')
+  const [examCard, setExamCard] = useState<AbiyExamCard>(EMPTY_ABIY_EXAM_CARD)
+  const [useExamCard, setUseExamCard] = useState(false)
   const [form, setForm] = useState({
     chiefComplaint: '',
     diagnosis: '',
@@ -36,6 +45,32 @@ export default function EditTreatmentPage({ params }: { params: Promise<{ id: st
         const result = await response.json()
         if (!response.ok) throw new Error(result.error || 'Failed to load treatment')
         setTitle(result.treatmentNo)
+        const saved = parseAbiyExamCard(result.examCard)
+        let abiy = Boolean(saved)
+        if (!abiy) {
+          const brand = await fetch('/api/tenant-branding', { cache: 'no-store' })
+            .then((r) => r.json())
+            .catch(() => null)
+          abiy = isAbiyClinic(window.location.hostname, brand?.name || '')
+        }
+        setUseExamCard(abiy)
+        if (abiy) {
+          const patient = result.patient ?? {}
+          // An older record has no card yet: start from the patient's identity, never from medical data.
+          setExamCard(
+            saved ?? {
+              ...EMPTY_ABIY_EXAM_CARD,
+              patientName: `${patient.firstName ?? ''} ${patient.lastName ?? ''}`.trim(),
+              cardNo: patient.patientId ?? '',
+              tel: patient.phone ?? '',
+              chiefComplaint: result.chiefComplaint || '',
+              diagnosis: result.diagnosis || '',
+              treatmentDone: result.procedureNotes || '',
+              appointedDate: result.followUpDate ? result.followUpDate.slice(0, 10) : '',
+              appointedDetails: result.followUpNotes || '',
+            }
+          )
+        }
         setForm({
           chiefComplaint: result.chiefComplaint || '',
           diagnosis: result.diagnosis || '',
@@ -66,7 +101,21 @@ export default function EditTreatmentPage({ params }: { params: Promise<{ id: st
       const response = await fetch(`/api/treatments/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, cost: Number(form.cost) }),
+        body: JSON.stringify({
+          ...form,
+          cost: Number(form.cost),
+          ...(useExamCard
+            ? {
+                examCard,
+                chiefComplaint: examCard.chiefComplaint,
+                diagnosis: examCard.diagnosis,
+                procedureNotes: examCard.treatmentDone,
+                followUpRequired: Boolean(examCard.appointedDate),
+                followUpDate: examCard.appointedDate || null,
+                followUpNotes: examCard.appointedDetails || null,
+              }
+            : {}),
+        }),
       })
       const result = await response.json()
       if (!response.ok) throw new Error(result.error || 'Failed to update treatment')
@@ -100,88 +149,99 @@ export default function EditTreatmentPage({ params }: { params: Promise<{ id: st
         </p>
       )}
       <form onSubmit={submit} className="space-y-5">
-        <Card>
-          <CardHeader>
-            <CardTitle>Clinical record</CardTitle>
-            <CardDescription>Keep corrections clear and clinically accurate.</CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-5 md:grid-cols-2">
-            <Field label="Chief complaint">
-              <Textarea
-                value={form.chiefComplaint}
-                onChange={(event) => set('chiefComplaint', event.target.value)}
-              />
-            </Field>
-            <Field label="Diagnosis">
-              <Textarea
-                value={form.diagnosis}
-                onChange={(event) => set('diagnosis', event.target.value)}
-              />
-            </Field>
-            <Field label="Findings">
-              <Textarea
-                value={form.findings}
-                onChange={(event) => set('findings', event.target.value)}
-              />
-            </Field>
-            <Field label="Procedure notes">
-              <Textarea
-                value={form.procedureNotes}
-                onChange={(event) => set('procedureNotes', event.target.value)}
-              />
-            </Field>
-            <Field label="Materials used">
-              <Textarea
-                value={form.materialsUsed}
-                onChange={(event) => set('materialsUsed', event.target.value)}
-              />
-            </Field>
-            <Field label="Complications">
-              <Textarea
-                value={form.complications}
-                onChange={(event) => set('complications', event.target.value)}
-              />
-            </Field>
-            <Field label="FDI tooth numbers">
-              <Input
-                value={form.toothNumbers}
-                onChange={(event) => set('toothNumbers', event.target.value)}
-                placeholder="11,12,21"
-              />
-            </Field>
-            <Field label="Treatment cost (ETB)">
-              <Input
-                type="number"
-                min="0"
-                step="0.01"
-                value={form.cost}
-                onChange={(event) => set('cost', event.target.value)}
-              />
-            </Field>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Follow-up</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-5 sm:grid-cols-2">
-            <label className="flex items-center gap-3">
-              <Checkbox
-                checked={form.followUpRequired}
-                onCheckedChange={(checked) => set('followUpRequired', checked === true)}
-              />{' '}
-              Follow-up required
-            </label>
-            <Field label="Follow-up date">
-              <Input
-                type="date"
-                disabled={!form.followUpRequired}
-                value={form.followUpDate}
-                onChange={(event) => set('followUpDate', event.target.value)}
-              />
-            </Field>
-          </CardContent>
-        </Card>
+        {useExamCard && (
+          <Card>
+            <CardContent className="pt-6">
+              <AbiyExamCardForm value={examCard} onChange={setExamCard} />
+            </CardContent>
+          </Card>
+        )}
+        {!useExamCard && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Clinical record</CardTitle>
+              <CardDescription>Keep corrections clear and clinically accurate.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-5 md:grid-cols-2">
+              <Field label="Chief complaint">
+                <Textarea
+                  value={form.chiefComplaint}
+                  onChange={(event) => set('chiefComplaint', event.target.value)}
+                />
+              </Field>
+              <Field label="Diagnosis">
+                <Textarea
+                  value={form.diagnosis}
+                  onChange={(event) => set('diagnosis', event.target.value)}
+                />
+              </Field>
+              <Field label="Findings">
+                <Textarea
+                  value={form.findings}
+                  onChange={(event) => set('findings', event.target.value)}
+                />
+              </Field>
+              <Field label="Procedure notes">
+                <Textarea
+                  value={form.procedureNotes}
+                  onChange={(event) => set('procedureNotes', event.target.value)}
+                />
+              </Field>
+              <Field label="Materials used">
+                <Textarea
+                  value={form.materialsUsed}
+                  onChange={(event) => set('materialsUsed', event.target.value)}
+                />
+              </Field>
+              <Field label="Complications">
+                <Textarea
+                  value={form.complications}
+                  onChange={(event) => set('complications', event.target.value)}
+                />
+              </Field>
+              <Field label="FDI tooth numbers">
+                <Input
+                  value={form.toothNumbers}
+                  onChange={(event) => set('toothNumbers', event.target.value)}
+                  placeholder="11,12,21"
+                />
+              </Field>
+              <Field label="Treatment cost (ETB)">
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={form.cost}
+                  onChange={(event) => set('cost', event.target.value)}
+                />
+              </Field>
+            </CardContent>
+          </Card>
+        )}
+        {!useExamCard && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Follow-up</CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-5 sm:grid-cols-2">
+              <label className="flex items-center gap-3">
+                <Checkbox
+                  checked={form.followUpRequired}
+                  onCheckedChange={(checked) => set('followUpRequired', checked === true)}
+                />{' '}
+                Follow-up required
+              </label>
+              <Field label="Follow-up date">
+                <Input
+                  type="date"
+                  disabled={!form.followUpRequired}
+                  value={form.followUpDate}
+                  onChange={(event) => set('followUpDate', event.target.value)}
+                />
+              </Field>
+            </CardContent>
+          </Card>
+        )}
         <div className="flex justify-end gap-2">
           <Link href={`/treatments/${id}`}>
             <Button type="button" variant="outline">

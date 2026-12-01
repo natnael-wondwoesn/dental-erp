@@ -9,7 +9,6 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { useToast } from '@/hooks/use-toast'
 import {
-  CROSSBITE_TYPES,
   FACIAL_PROFILES,
   FINDINGS,
   MEDICAL_CONDITIONS,
@@ -318,16 +317,9 @@ export function AssessmentTab({ ctx }: { ctx: WorkspaceCtx }) {
             <div className="mt-4 space-y-3">
               <Field label="Orthodontic findings">
                 <Chips
-                  options={FINDINGS}
+                  options={FINDINGS.filter((f) => f !== 'CROSSBITE')}
                   value={form.findings}
                   onChange={(v) => set('findings', v)}
-                />
-              </Field>
-              <Field label="Crossbite">
-                <Chips
-                  options={CROSSBITE_TYPES}
-                  value={form.crossbite}
-                  onChange={(v) => set('crossbite', v)}
                 />
               </Field>
               <Field label="Oral habits">

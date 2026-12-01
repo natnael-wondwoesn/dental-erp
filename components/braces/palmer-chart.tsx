@@ -266,7 +266,8 @@ export function PalmerChart({
         ref={board}
         data-testid="palmer-board"
         className="relative w-full select-none overflow-hidden rounded-lg border-2 border-slate-800 bg-white"
-        style={{ aspectRatio: `${W} / ${H}` }}
+        // Shown as a wide, compact strip (about 3:1); saved drawings scale with it.
+        style={{ aspectRatio: '3 / 1' }}
       >
         <svg
           className="pointer-events-none absolute inset-0 h-full w-full"

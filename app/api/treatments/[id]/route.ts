@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAuthAndRole } from '@/lib/api-helpers'
+import { serializeAbiyExamCard } from '@/lib/abiy-exam-card'
 import { serializeTreatmentClinicalSheet } from '@/lib/treatment-clinical-sheet'
 
 // GET - Get single treatment with all details
@@ -139,6 +140,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     if (body.diagnosis !== undefined) updateData.diagnosis = body.diagnosis
     if (body.clinicalSheet !== undefined)
       updateData.clinicalSheet = serializeTreatmentClinicalSheet(body.clinicalSheet)
+    if (body.examCard !== undefined) updateData.examCard = serializeAbiyExamCard(body.examCard)
     if (body.findings !== undefined) updateData.findings = body.findings
     if (body.procedureNotes !== undefined) updateData.procedureNotes = body.procedureNotes
     if (body.materialsUsed !== undefined) updateData.materialsUsed = body.materialsUsed
@@ -146,6 +148,9 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     if (body.followUpRequired !== undefined) updateData.followUpRequired = body.followUpRequired
     if (body.followUpDate !== undefined)
       updateData.followUpDate = body.followUpDate ? new Date(body.followUpDate) : null
+    if (body.followUpNotes !== undefined)
+      updateData.followUpNotes =
+        typeof body.followUpNotes === 'string' ? body.followUpNotes.slice(0, 191) : null
     if (body.cost !== undefined) updateData.cost = body.cost
 
     // Handle status changes

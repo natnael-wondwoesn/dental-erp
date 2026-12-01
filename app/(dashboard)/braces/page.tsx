@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Plus, Search, Smile } from 'lucide-react'
+import { Eye, Plus, Search, Smile, User } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -82,20 +82,23 @@ export default function BracesPage() {
     return () => clearTimeout(timer)
   }, [load])
 
-  // Starting a case: find the patient, then open that patient's braces record.
+  // Starting a case: the full patient list is shown straight away (as on New Treatment) and
+  // narrows as you type. Choosing a patient opens that patient's braces record.
   useEffect(() => {
-    const timer = setTimeout(async () => {
-      if (finder.trim().length < 2) {
-        setHits([])
-        return
-      }
-      try {
-        const res = await fetch(`/api/patients?limit=6&search=${encodeURIComponent(finder.trim())}`)
-        if (res.ok) setHits((await res.json()).patients ?? [])
-      } catch {
-        setHits([])
-      }
-    }, 250)
+    const timer = setTimeout(
+      async () => {
+        const q = finder.trim()
+        try {
+          const res = await fetch(
+            `/api/patients?limit=100${q ? `&search=${encodeURIComponent(q)}` : ''}`
+          )
+          if (res.ok) setHits((await res.json()).patients ?? [])
+        } catch {
+          setHits([])
+        }
+      },
+      finder ? 250 : 0
+    )
     return () => clearTimeout(timer)
   }, [finder])
 
@@ -136,25 +139,40 @@ export default function BracesPage() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
-          <Input
-            placeholder="Search a patient by name, number or phone"
-            value={finder}
-            onChange={(e) => setFinder(e.target.value)}
-          />
-          {hits.map((p) => (
-            <Link
-              key={p.id}
-              href={`/patients/${p.id}/braces`}
-              className="flex items-center justify-between rounded-md border p-3 text-sm hover:bg-muted"
-            >
-              <span className="font-medium">
-                {p.firstName} {p.lastName}
-              </span>
-              <span className="text-muted-foreground">
-                {p.patientId} · {p.phone}
-              </span>
-            </Link>
-          ))}
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Search patients by name, phone, or ID..."
+              value={finder}
+              onChange={(e) => setFinder(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+          <div className="max-h-60 overflow-y-auto rounded-lg border">
+            {hits.length === 0 ? (
+              <div className="p-4 text-center text-sm text-muted-foreground">No patients found</div>
+            ) : (
+              hits.map((p) => (
+                <Link
+                  key={p.id}
+                  href={`/patients/${p.id}/braces`}
+                  className="flex items-center gap-4 border-b p-3 text-left last:border-b-0 hover:bg-muted/50"
+                >
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                    <User className="h-5 w-5 text-primary" />
+                  </div>
+                  <div>
+                    <div className="font-medium">
+                      {p.firstName} {p.lastName}
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                      {p.patientId} | {p.phone}
+                    </div>
+                  </div>
+                </Link>
+              ))
+            )}
+          </div>
         </CardContent>
       </Card>
 
@@ -207,6 +225,7 @@ export default function BracesPage() {
                   <TableHead>Last visit</TableHead>
                   <TableHead>Next visit</TableHead>
                   <TableHead>Removal</TableHead>
+                  <TableHead className="w-16 text-right">View</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -231,6 +250,17 @@ export default function BracesPage() {
                     <TableCell>{day(r.visits[0]?.visitDate)}</TableCell>
                     <TableCell>{day(r.visits[0]?.nextAppointment)}</TableCell>
                     <TableCell>{day(r.removalDate)}</TableCell>
+                    <TableCell className="text-right">
+                      <Button asChild size="icon" variant="outline" className="h-8 w-8">
+                        <Link
+                          href={`/patients/${r.patientId}/braces`}
+                          aria-label={`View braces details for ${r.patient.firstName} ${r.patient.lastName}`}
+                          title="View details"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Link>
+                      </Button>
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

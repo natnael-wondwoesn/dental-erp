@@ -41,6 +41,8 @@ import {
 import { VoiceInput } from '@/components/clinical/voice-input'
 import { HandwritingPad } from '@/components/clinical/handwriting-pad'
 import type { ClinicalInkDocument } from '@/lib/clinical-ink'
+import { AbiyExamCardView } from '@/components/treatments/abiy-exam-card'
+import { parseAbiyExamCard } from '@/lib/abiy-exam-card'
 import { parseTreatmentClinicalSheet } from '@/lib/treatment-clinical-sheet'
 import {
   treatmentStatusConfig,
@@ -59,6 +61,7 @@ interface Treatment {
   chiefComplaint: string | null
   diagnosis: string | null
   clinicalSheet: string | null
+  examCard?: string | null
   findings: string | null
   procedureNotes: string | null
   materialsUsed: string | null
@@ -251,6 +254,7 @@ export default function TreatmentDetailPage({ params }: { params: Promise<{ id: 
 
   const teeth = treatment.toothNumbers ? parseToothNumbers(treatment.toothNumbers) : []
   const clinicalSheet = parseTreatmentClinicalSheet(treatment.clinicalSheet)
+  const examCard = parseAbiyExamCard(treatment.examCard)
 
   return (
     <div className="space-y-6">
@@ -398,14 +402,16 @@ export default function TreatmentDetailPage({ params }: { params: Promise<{ id: 
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {treatment.chiefComplaint && !clinicalSheet && (
+              {examCard && <AbiyExamCardView card={examCard} />}
+
+              {treatment.chiefComplaint && !clinicalSheet && !examCard && (
                 <div>
                   <div className="text-sm font-medium text-muted-foreground">Chief Complaint</div>
                   <p className="mt-1">{treatment.chiefComplaint}</p>
                 </div>
               )}
 
-              {treatment.diagnosis && (
+              {treatment.diagnosis && !examCard && (
                 <div>
                   <div className="text-sm font-medium text-muted-foreground">Diagnosis</div>
                   <p className="mt-1">{treatment.diagnosis}</p>

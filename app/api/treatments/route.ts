@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { requireAuthAndRole } from '@/lib/api-helpers'
 import { parseClinicalInkDocument } from '@/lib/clinical-ink'
 import { isFeatureEnabled } from '@/lib/features'
+import { serializeAbiyExamCard } from '@/lib/abiy-exam-card'
 import { serializeTreatmentClinicalSheet } from '@/lib/treatment-clinical-sheet'
 
 // Generate unique treatment number
@@ -185,12 +186,14 @@ export async function POST(request: NextRequest) {
       chiefComplaint,
       diagnosis,
       clinicalSheet,
+      examCard,
       findings,
       procedureNotes,
       materialsUsed,
       complications,
       followUpRequired = false,
       followUpDate,
+      followUpNotes,
       cost,
       diagnosisInk,
       diagnosisInkDevice,
@@ -265,12 +268,14 @@ export async function POST(request: NextRequest) {
         chiefComplaint,
         diagnosis,
         clinicalSheet: serializeTreatmentClinicalSheet(clinicalSheet),
+        examCard: serializeAbiyExamCard(examCard),
         findings,
         procedureNotes,
         materialsUsed,
         complications,
         followUpRequired,
         followUpDate: followUpDate ? new Date(followUpDate) : null,
+        followUpNotes: typeof followUpNotes === 'string' ? followUpNotes.slice(0, 191) : null,
         cost: cost || procedure.basePrice,
         status: 'PLANNED',
         clinicalInkNotes: inkDocument
