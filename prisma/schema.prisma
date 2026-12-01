@@ -779,6 +779,7 @@ model Procedure {
   hospital           Hospital            @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
   treatments         Treatment[]
   treatmentPlanItems TreatmentPlanItem[]
+  patientAssessments PatientAssessment[]
 
   @@unique([hospitalId, code])
   @@index([hospitalId])
@@ -874,23 +875,34 @@ enum TreatmentPlanItemStatus {
 /// One saved treatment note per visit: free-text vital signs and other notes.
 /// Each save is a new row (1 patient -> many); rows are read-only and never overwritten.
 model PatientAssessment {
-  id         String @id @default(cuid())
-  hospitalId String
-  patientId  String
-  doctorId   String
+  id          String @id @default(cuid())
+  hospitalId  String
+  /// Human-readable record number shown in the history table (TRT + date + sequence).
+  treatmentNo String
+  patientId   String
+  doctorId    String
 
   vitalSigns String? @db.Text
   others     String? @db.Text
+  /// Procedure name as it was when saved (also used when typed in as "Other").
+  procedure         String?
+  procedureId       String?
+  procedureCategory String?
+  /// Treatment cost in ETB (pre-filled from the procedure's base price, adjustable).
+  cost              Decimal? @db.Decimal(10, 2)
 
   createdAt DateTime @default(now())
 
-  hospital Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
-  patient  Patient  @relation(fields: [patientId], references: [id])
-  doctor   Staff    @relation(fields: [doctorId], references: [id])
+  hospital     Hospital   @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  patient      Patient    @relation(fields: [patientId], references: [id])
+  doctor       Staff      @relation(fields: [doctorId], references: [id])
+  procedureRef Procedure? @relation(fields: [procedureId], references: [id])
 
+  @@unique([hospitalId, treatmentNo])
   @@index([hospitalId])
   @@index([patientId, createdAt])
   @@index([doctorId])
+  @@index([procedureId])
 }
 
 model Treatment {

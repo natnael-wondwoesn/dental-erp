@@ -1,10 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAuthAndRole } from '@/lib/api-helpers'
-import { parseAssessmentInput } from '@/lib/patient-assessment'
+import {
+  nextTreatmentNumber,
+  parseAssessmentInput,
+  treatmentNumberPrefix,
+} from '@/lib/patient-assessment'
 
 const include = {
   doctor: { select: { id: true, firstName: true, lastName: true } },
+  patient: { select: { id: true, patientId: true, firstName: true, lastName: true, phone: true } },
 }
 
 // GET /api/patients/[id]/assessments - treatment history, newest first
@@ -27,12 +32,13 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ assessments })
   } catch (cause) {
     console.error('Error loading assessments:', cause)
-    return NextResponse.json({ error: 'Failed to load treatments' }, { status: 500 })
+    return NextResponse.json({ error: 'Failed to load assessments' }, { status: 500 })
   }
 }
 
-// POST /api/patients/[id]/assessments - add a new treatment note (never overwrites an earlier one; there is no edit or delete).
-// The doctor is the signed-in user's staff record; the timestamp is set by the database.
+// POST /api/patients/[id]/assessments - save a NEW clinical assessment (never overwrites an
+// earlier one; there is no edit or delete). The doctor is the signed-in user's staff record,
+// the patient is the one whose profile is open, and the timestamp is set by the database.
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { error, hospitalId, session } = await requireAuthAndRole(['ADMIN', 'DOCTOR'])
   if (error || !hospitalId || !session) {
@@ -43,6 +49,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const { id } = await params
     const parsed = parseAssessmentInput(await req.json().catch(() => null))
     if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 })
+    const input = parsed.value
 
     const staffId = session.user.staffId
     if (!staffId) {
@@ -52,24 +59,60 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       )
     }
 
-    const [patient, doctor] = await Promise.all([
+    const [patient, doctor, hospital] = await Promise.all([
       prisma.patient.findFirst({ where: { id, hospitalId } }),
       prisma.staff.findFirst({ where: { id: staffId, hospitalId } }),
+      prisma.hospital.findUnique({ where: { id: hospitalId }, select: { timezone: true } }),
     ])
     if (!patient) return NextResponse.json({ error: 'Patient not found' }, { status: 404 })
     if (!doctor) return NextResponse.json({ error: 'Staff record not found' }, { status: 403 })
 
-    const treatment = await prisma.patientAssessment.create({
-      data: {
-        hospitalId,
-        patientId: id,
-        doctorId: doctor.id,
-        vitalSigns: parsed.value.vitalSigns,
-        others: parsed.value.others,
-      },
-      include,
-    })
-    return NextResponse.json({ assessment: treatment }, { status: 201 })
+    // A catalogue procedure supplies the name, category and the default (adjustable) cost.
+    let procedureName = input.procedure
+    let procedureCategory: string | null = null
+    let cost = input.cost
+    if (input.procedureId) {
+      const procedure = await prisma.procedure.findFirst({
+        where: { id: input.procedureId, hospitalId, isActive: true },
+      })
+      if (!procedure) {
+        return NextResponse.json({ error: 'Procedure not found' }, { status: 400 })
+      }
+      procedureName = procedure.name
+      procedureCategory = procedure.category
+      if (cost === null) cost = Number(procedure.basePrice)
+    }
+
+    const prefix = treatmentNumberPrefix(new Date(), hospital?.timezone)
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const last = await prisma.patientAssessment.findFirst({
+        where: { hospitalId, treatmentNo: { startsWith: prefix } },
+        orderBy: { treatmentNo: 'desc' },
+        select: { treatmentNo: true },
+      })
+      try {
+        const treatment = await prisma.patientAssessment.create({
+          data: {
+            hospitalId,
+            treatmentNo: nextTreatmentNumber(prefix, last?.treatmentNo),
+            patientId: id,
+            doctorId: doctor.id,
+            vitalSigns: input.vitalSigns,
+            others: input.others,
+            procedure: procedureName,
+            procedureId: input.procedureId,
+            procedureCategory,
+            cost,
+          },
+          include,
+        })
+        return NextResponse.json({ assessment: treatment }, { status: 201 })
+      } catch (cause: any) {
+        // Two saves racing for the same number: take the next one.
+        if (cause?.code !== 'P2002') throw cause
+      }
+    }
+    return NextResponse.json({ error: 'Could not allocate a treatment number' }, { status: 409 })
   } catch (cause) {
     console.error('Error saving assessment:', cause)
     return NextResponse.json({ error: 'Failed to save treatment' }, { status: 500 })

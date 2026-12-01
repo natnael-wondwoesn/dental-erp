@@ -24,7 +24,10 @@ import { useLanguage } from '@/lib/i18n'
 import { getCurrentUser } from '@/lib/api-client'
 import { useTenantAccess } from '@/components/saas/tenant-access'
 import { useBtfanaClinic } from '@/hooks/use-btfana-clinic'
-import { BtfanaTreatmentsCard } from '@/components/patients/btfana-treatments-card'
+import {
+  AssessmentHistoryTable,
+  ClinicalAssessmentDialog,
+} from '@/components/patients/btfana-clinical-assessment'
 import { BtfanaScheduleAppointmentCard } from '@/components/patients/btfana-schedule-appointment-card'
 
 type Patient = {
@@ -88,6 +91,8 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
   const { t } = useLanguage()
   const access = useTenantAccess()
   const isBtfana = useBtfanaClinic()
+  const [assessmentOpen, setAssessmentOpen] = useState(false)
+  const [assessmentRefresh, setAssessmentRefresh] = useState(0)
   const [patient, setPatient] = useState<Patient | null>(null)
   const [loadError, setLoadError] = useState(false)
   const [tab, setTab] = useState<'upcoming' | 'past' | 'records'>('upcoming')
@@ -206,6 +211,15 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
             <ArrowLeft className="h-4 w-4" /> {t('Patient list')}
           </button>
           <div className="flex items-center gap-2">
+            {isBtfana === true && ['ADMIN', 'DOCTOR'].includes(currentRole || '') && (
+              <button
+                type="button"
+                onClick={() => setAssessmentOpen(true)}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#086be6] px-4 py-2 text-sm font-semibold text-white shadow-sm"
+              >
+                <Stethoscope className="h-4 w-4" /> New Assessment
+              </button>
+            )}
             {isBtfana === false && (
               <>
                 <Link
@@ -303,6 +317,9 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
               </div>
             </section>
 
+            {isBtfana === true && (
+              <AssessmentHistoryTable patientId={patient.id} refreshKey={assessmentRefresh} />
+            )}
             {isBtfana === false && (
               <section className="rounded-[22px] border border-slate-100 bg-white p-5 shadow-[0_8px_30px_rgba(28,55,90,.06)] sm:p-7">
                 <div className="grid grid-cols-3 rounded-xl bg-[#f3f6fa] p-1">
@@ -532,7 +549,6 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
                 </section>
               )
             )}
-            {isBtfana === true && <BtfanaTreatmentsCard patientId={patient.id} />}
 
             <section className="overflow-hidden rounded-[22px] border border-slate-100 bg-white shadow-[0_8px_30px_rgba(28,55,90,.06)]">
               <div className="flex items-center justify-between px-6 py-5">
@@ -581,6 +597,15 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
           </aside>
         </div>
       </div>
+      {isBtfana === true && (
+        <ClinicalAssessmentDialog
+          open={assessmentOpen}
+          onOpenChange={setAssessmentOpen}
+          patientId={patient.id}
+          patientName={`${patient.firstName} ${patient.lastName}`}
+          onSaved={() => setAssessmentRefresh((n) => n + 1)}
+        />
+      )}
     </div>
   )
 }
