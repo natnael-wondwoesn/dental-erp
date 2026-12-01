@@ -265,8 +265,8 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
           </div>
         </div>
 
-        <div className="grid gap-5 xl:grid-cols-[1fr_390px]">
-          <div className="space-y-5">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_390px]">
+          <div className="min-w-0 space-y-5">
             <section className="grid overflow-hidden rounded-[22px] border border-slate-100 bg-white shadow-[0_8px_30px_rgba(28,55,90,.06)] lg:grid-cols-[240px_1fr] 2xl:grid-cols-[300px_1fr]">
               <div className="flex flex-col items-center justify-center border-b p-8 text-center lg:border-b-0 lg:border-r">
                 <div className="flex h-24 w-24 items-center justify-center rounded-full bg-[#086be6] text-3xl font-semibold text-white ring-8 ring-[#eef5ff]">
@@ -416,7 +416,7 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
             )}
           </div>
 
-          <aside className="space-y-5">
+          <aside className="min-w-0 space-y-5">
             {patient.financialSummary && (
               <section className="rounded-[22px] border border-slate-100 bg-white p-6 shadow-[0_8px_30px_rgba(28,55,90,.06)]">
                 <div className="flex items-start justify-between gap-3">
