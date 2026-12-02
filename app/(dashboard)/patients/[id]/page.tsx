@@ -25,6 +25,7 @@ import { getCurrentUser } from '@/lib/api-client'
 import { useTenantAccess } from '@/components/saas/tenant-access'
 import { useBtfanaClinic } from '@/hooks/use-btfana-clinic'
 import { useGoldenClinic } from '@/hooks/use-golden-clinic'
+import { GoldenAssessmentsSection } from '@/components/patients/golden-assessments'
 import { FollowUpNotesSection } from '@/components/patients/golden-follow-ups'
 import {
   AssessmentHistoryTable,
@@ -328,6 +329,12 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
               </div>
             </section>
 
+            {isGolden === true && (
+              <GoldenAssessmentsSection
+                patientId={patient.id}
+                canAdd={['ADMIN', 'DOCTOR'].includes(currentRole || '')}
+              />
+            )}
             {isGolden === true && (
               <FollowUpNotesSection
                 patientId={patient.id}
