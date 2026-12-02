@@ -24,6 +24,8 @@ import { useLanguage } from '@/lib/i18n'
 import { getCurrentUser } from '@/lib/api-client'
 import { useTenantAccess } from '@/components/saas/tenant-access'
 import { useBtfanaClinic } from '@/hooks/use-btfana-clinic'
+import { useGoldenClinic } from '@/hooks/use-golden-clinic'
+import { FollowUpNotesSection } from '@/components/patients/golden-follow-ups'
 import {
   AssessmentHistoryTable,
   ClinicalAssessmentDialog,
@@ -94,6 +96,7 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
   const { t } = useLanguage()
   const access = useTenantAccess()
   const isBtfana = useBtfanaClinic()
+  const isGolden = useGoldenClinic()
   const [assessmentOpen, setAssessmentOpen] = useState(false)
   const [assessmentRefresh, setAssessmentRefresh] = useState(0)
   const [patient, setPatient] = useState<Patient | null>(null)
@@ -325,6 +328,12 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
               </div>
             </section>
 
+            {isGolden === true && (
+              <FollowUpNotesSection
+                patientId={patient.id}
+                canAdd={['ADMIN', 'DOCTOR'].includes(currentRole || '')}
+              />
+            )}
             {isBtfana === true && (
               <AssessmentHistoryTable patientId={patient.id} refreshKey={assessmentRefresh} />
             )}

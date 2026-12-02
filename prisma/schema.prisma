@@ -64,6 +64,7 @@ model Hospital {
   staff                  Staff[]
   patients               Patient[]
   patientAssessments     PatientAssessment[]
+  patientFollowUps       PatientFollowUp[]
   appointments           Appointment[]
   treatments             Treatment[]
   treatmentPlans         TreatmentPlan[]
@@ -356,6 +357,7 @@ model Staff {
   user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   appointments       Appointment[]       @relation("DoctorAppointments")
   patientAssessments PatientAssessment[]
+  patientFollowUps   PatientFollowUp[]
   treatments         Treatment[]
   prescriptions      Prescription[]
   attendance         Attendance[]
@@ -491,6 +493,7 @@ model Patient {
   medicalHistory     MedicalHistory?
   appointments       Appointment[]
   assessments        PatientAssessment[]
+  followUps          PatientFollowUp[]
   treatments         Treatment[]
   treatmentPlans     TreatmentPlan[]
   dentalChart        DentalChartEntry[]
@@ -625,6 +628,7 @@ model Appointment {
 
   isVirtual           Boolean @default(false)
   videoConsultationId String?
+  followUps         PatientFollowUp[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -891,6 +895,9 @@ model PatientAssessment {
   /// Treatment cost in ETB (pre-filled from the procedure's base price, adjustable).
   cost              Decimal? @db.Decimal(10, 2)
 
+  /// Full examination card (JSON text) for clinics that follow a paper card; null otherwise.
+  card String? @db.LongText
+
   createdAt DateTime @default(now())
 
   hospital     Hospital   @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
@@ -903,6 +910,36 @@ model PatientAssessment {
   @@index([patientId, createdAt])
   @@index([doctorId])
   @@index([procedureId])
+}
+
+/// A short dated note for a return visit. Separate from PatientAssessment, linked by patientId.
+/// Append-only: there is no edit or delete, and the date is set by the database.
+model PatientFollowUp {
+  id            String  @id @default(cuid())
+  hospitalId    String
+  /// Human-readable record number (FUP + date + sequence).
+  followUpNo    String
+  patientId     String
+  doctorId      String
+  appointmentId String?
+
+  clinicalNotes String @db.Text
+  progressNotes String @db.Text
+  /// Doctor's drawn signature as a PNG data URL.
+  signature     String @db.MediumText
+
+  createdAt DateTime @default(now())
+
+  hospital    Hospital     @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  patient     Patient      @relation(fields: [patientId], references: [id])
+  doctor      Staff        @relation(fields: [doctorId], references: [id])
+  appointment Appointment? @relation(fields: [appointmentId], references: [id])
+
+  @@unique([hospitalId, followUpNo])
+  @@index([hospitalId])
+  @@index([patientId, createdAt])
+  @@index([doctorId])
+  @@index([appointmentId])
 }
 
 model Treatment {
