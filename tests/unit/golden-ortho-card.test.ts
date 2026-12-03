@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   emptyGoldenOrthoCard,
+  goldenAssessmentDate,
   LOWER_TEETH,
   MULTI_FIELDS,
   normalizeGoldenOrthoCard,
@@ -80,5 +81,9 @@ describe('Golden orthodontic examination card', () => {
     expect(parseGoldenOrthoCard(json)?.overjet).toBe('4')
     expect(parseGoldenOrthoCard('{not json')).toBeNull()
     expect(parseGoldenOrthoCard(null)).toBeNull()
+  })
+
+  it('shows saved visit dates in Golden clinic time', () => {
+    expect(goldenAssessmentDate('2026-12-02T22:30:00.000Z')).toBe('03/12/2026')
   })
 })

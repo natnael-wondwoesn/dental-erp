@@ -1,0 +1,577 @@
+.scroll {
+  overflow-x: auto;
+  padding: 2px 0 12px;
+}
+.card {
+  width: 853px;
+  min-height: 1280px;
+  margin: 0 auto;
+  padding: 0 20px;
+  background: #fff;
+  color: #172132;
+  font:
+    10px/1.25 Arial,
+    sans-serif;
+  box-shadow: 0 2px 18px #17213225;
+}
+.card * {
+  box-sizing: border-box;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+.brandHeader {
+  height: 127px;
+  margin: 0 -20px 9px;
+  position: relative;
+  overflow: hidden;
+}
+.brandHeader img {
+  display: block;
+  width: 853px;
+  height: 1280px;
+  max-width: none;
+}
+.brandFooter {
+  position: relative;
+  height: 51px;
+  margin: 4px -20px 0;
+  overflow: hidden;
+}
+.brandFooter img {
+  position: absolute;
+  top: -1229px;
+  left: 0;
+  width: 853px;
+  height: 1280px;
+  max-width: none;
+}
+.patientBlock {
+  height: 83px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1px 5px 8px;
+}
+.patientTop {
+  display: grid;
+  grid-template-columns: 2.1fr 1.2fr 0.8fr 0.9fr 1.25fr;
+  gap: 16px;
+}
+.patientBottom {
+  display: grid;
+  grid-template-columns: 2.2fr 0.8fr;
+  gap: 20px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 3px;
+  white-space: nowrap;
+}
+.row > span:first-child {
+  flex: none;
+}
+.line,
+.dateLine {
+  display: inline-block;
+  min-width: 0;
+  flex: 1;
+  width: 20px;
+  height: 18px;
+  padding: 1px 2px 0;
+  border: 0;
+  border-bottom: 1px solid #77808b;
+  border-radius: 0;
+  background: transparent;
+  color: #172132;
+  font: inherit;
+  outline-offset: 1px;
+}
+.dateLine {
+  overflow: hidden;
+  white-space: nowrap;
+}
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.choice input,
+.tooth input {
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  margin: 0 1px 0 0;
+  border: 1px solid #8a929c;
+  border-radius: 0;
+  background: white;
+  cursor: pointer;
+  position: relative;
+}
+.choice input:checked::after,
+.tooth input:checked::after {
+  content: '✓';
+  position: absolute;
+  top: -4px;
+  left: 0;
+  font-size: 12px;
+  line-height: 14px;
+  color: #12264c;
+}
+.choice input:disabled,
+.tooth input:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.section {
+  position: relative;
+  min-width: 0;
+  border: 1px solid #d9bf91;
+  border-radius: 5px;
+  background: #fff;
+}
+.sectionTitle {
+  position: absolute;
+  top: -13px;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  margin: 0;
+  padding: 2px 9px 2px 6px;
+  border-radius: 5px 5px 4px 4px;
+  background: #102a53;
+  color: #fff;
+  font:
+    bold 13px/1.1 Arial,
+    sans-serif;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.sectionIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 21px;
+  height: 19px;
+  border: 1px solid #fff8;
+  border-radius: 4px;
+  font-size: 16px;
+  font-weight: normal;
+}
+.sectionIcon::after {
+  content: attr(data-icon);
+}
+.sectionBody {
+  width: 100%;
+  height: 100%;
+  padding: 19px 8px 5px;
+}
+.topSections {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 8px;
+  height: 221px;
+  padding-top: 10px;
+}
+.topSections .sectionBody {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.topSections .row > span:first-child {
+  min-width: 112px;
+}
+.topSections .choice {
+  margin-right: 6px;
+}
+.habits {
+  display: flex;
+  gap: 7px;
+}
+.habits > span {
+  flex: none;
+}
+.habitRows {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+}
+.habitRows > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.habitRows .choice {
+  min-width: 102px;
+  margin-right: 0;
+}
+.habitRows > div:last-child .choice:nth-child(n + 2) {
+  min-width: 78px;
+}
+.habits .line {
+  width: 52px;
+  flex: 1;
+}
+.facialContent {
+  display: grid;
+  grid-template-columns: 94px 1fr;
+  height: 100%;
+}
+.profileDrawing {
+  position: relative;
+  overflow: hidden;
+  border-right: 1px solid #d9bf91;
+}
+.profileDrawing img {
+  position: absolute;
+  left: -451px;
+  top: -252px;
+  width: 853px;
+  height: 1280px;
+  max-width: none;
+}
+.facialRows {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  padding-left: 12px;
+}
+.facialRows .row {
+  overflow: hidden;
+  font-size: 9px;
+}
+.facialRows .row > span:first-child {
+  min-width: 102px;
+}
+.facialRows .choice {
+  margin-right: 2px;
+}
+.blankLine {
+  height: 1px;
+  border-bottom: 1px solid #77808b;
+}
+.examSection {
+  height: 245px;
+  margin-top: 16px;
+}
+.examSection .sectionBody {
+  padding: 18px 8px 4px;
+}
+.relations {
+  display: grid;
+  grid-template-columns: 1.12fr 1.16fr 1fr 0.86fr;
+  height: 109px;
+  border-bottom: 1px solid #d9bf91;
+}
+.relations > div {
+  padding: 1px 7px;
+  border-right: 1px solid #d9bf91;
+}
+.relations > div:last-child {
+  border: 0;
+}
+.relations strong,
+.teethChart strong,
+.rightMiddle strong {
+  display: block;
+  margin: 0 0 8px;
+  color: #a17a35;
+  font-size: 10px;
+  font-weight: bold;
+}
+.relations .row {
+  margin: 0 0 12px;
+}
+.relations .row > span:first-child {
+  min-width: 30px;
+}
+.relations .choice {
+  margin-right: 4px;
+}
+.relations .line {
+  width: 45px;
+}
+.teethArea {
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  height: 106px;
+  padding-top: 8px;
+}
+.teethChart {
+  padding-right: 12px;
+  border-right: 1px solid #d9bf91;
+}
+.toothRow {
+  display: grid;
+  grid-template-columns: 14px repeat(16, 1fr);
+  align-items: center;
+  gap: 2px;
+}
+.toothRowLabel {
+  align-self: center;
+  font-weight: bold;
+}
+.tooth {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 9px;
+}
+.tooth input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+.tooth input:checked::after {
+  top: 1px;
+  left: 4px;
+  font-size: 16px;
+}
+.teethNotes {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-left: 12px;
+}
+.teethNotes .choice {
+  margin-right: 5px;
+}
+.middleSections {
+  display: grid;
+  grid-template-columns: 1.08fr 0.96fr 1.02fr;
+  gap: 8px;
+  height: 212px;
+  margin-top: 17px;
+}
+.middleSections > .section .sectionBody {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.middleSections .row > span:first-child {
+  min-width: 60px;
+}
+.middleSections .choice {
+  margin-right: 5px;
+}
+.rightMiddle {
+  display: grid;
+  grid-template-rows: 126px 88px;
+  gap: 8px;
+}
+.rightMiddle .sectionBody {
+  padding: 10px 4px 3px;
+}
+.rightMiddle .sectionTitle {
+  font-size: 11px;
+}
+.periodontal {
+  width: 100%;
+  height: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 9px;
+}
+.periodontal th,
+.periodontal td {
+  height: 17px;
+  padding: 0 3px;
+  border: 1px solid #87909a;
+  text-align: left;
+  font-weight: normal;
+}
+.periodontal th:first-child {
+  width: 40%;
+}
+.periodontal th:nth-child(2) {
+  width: 23%;
+}
+.periodontal .line {
+  width: 100%;
+  height: 15px;
+  border: 0;
+}
+.rightMiddle .section:last-child .sectionBody {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-top: 18px;
+}
+.rightMiddle .row > span:first-child {
+  min-width: 108px;
+}
+.radiographic {
+  height: 39px;
+  margin-top: 13px;
+}
+.radiographic .sectionBody {
+  padding: 17px 10px 2px;
+}
+.radiographic .sectionBody > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.radiographic .choice {
+  margin: 0;
+}
+.planSections {
+  display: grid;
+  grid-template-columns: 0.87fr 1.13fr;
+  gap: 8px;
+  height: 137px;
+  margin-top: 16px;
+}
+.planSections .sectionBody {
+  padding: 15px 12px 4px;
+}
+.diagnosis .sectionTitle,
+.treatmentPlan .sectionTitle {
+  font-size: 12px;
+}
+.writing {
+  display: block;
+  width: 100%;
+  min-height: 20px;
+  resize: vertical;
+  border: 0;
+  border-radius: 0;
+  outline-offset: 1px;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 19px,
+    #77808b 20px,
+    transparent 21px
+  );
+  color: #172132;
+  font: inherit;
+  line-height: 21px;
+}
+.treatmentPlan .sectionBody {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.treatmentPlan .row {
+  height: 20px;
+}
+.treatmentPlan .row > span:first-child {
+  min-width: auto;
+}
+.progressSection {
+  display: grid;
+  grid-template-columns: 1.2fr 0.95fr;
+  height: 58px;
+  margin-top: 5px;
+  border: 1px solid #d9bf91;
+  border-radius: 5px;
+}
+.progressSection > div {
+  padding: 5px 11px;
+}
+.progressSection > div:first-child {
+  border-right: 1px solid #d9bf91;
+}
+.progressSection h3 {
+  display: block;
+  margin: 0 0 4px;
+  font-size: 10px;
+  font-weight: bold;
+  text-transform: uppercase;
+}
+.progressSection .row {
+  margin-top: 12px;
+}
+.progressSection input[type='date'],
+.progressSection input[type='time'] {
+  width: 105px;
+  min-width: 0;
+  height: 18px;
+  border: 0;
+  border-bottom: 1px solid #77808b;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.signatures {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 1.45fr 0.65fr;
+  gap: 8px;
+  align-items: center;
+  height: 32px;
+  margin-top: 4px;
+  padding: 2px 10px;
+  border: 1px solid #d9bf91;
+  border-radius: 5px;
+}
+.signatureLine {
+  flex: 1;
+  height: 21px;
+  border-bottom: 1px solid #77808b;
+}
+.signatureLine img {
+  display: block;
+  max-width: 100%;
+  height: 21px;
+  object-fit: contain;
+}
+.signatureEditor {
+  width: min(853px, 100%);
+  margin: 12px auto 0;
+}
+.signatureButtons {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.signatureButtons button {
+  padding: 7px 12px;
+  border: 1px solid #c9a96d;
+  border-radius: 4px;
+  background: white;
+  color: #102a53;
+  cursor: pointer;
+}
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+  .scroll {
+    overflow: visible;
+    padding: 0;
+  }
+  .card {
+    width: 853px;
+    min-height: 1280px;
+    margin: 0;
+    box-shadow: none;
+    zoom: 0.82;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .signatureEditor {
+    display: none;
+  }
+  .card input,
+  .card textarea {
+    outline: 0;
+  }
+}

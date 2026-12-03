@@ -231,6 +231,31 @@ describe('Golden examination card and HMS diagnoses', () => {
     expect('junk' in card).toBe(false)
   })
 
+  it('returns a saved Golden card with its original values when assessments reload', async () => {
+    golden()
+    const saved = await post({
+      card: {
+        diagnosis: 'Class II',
+        profile: 'Convex',
+        teethPresentUpper: ['11', '21'],
+      },
+    })
+    expect(saved.status).toBe(201)
+    mocks.prisma.patientAssessment.findMany.mockResolvedValue([
+      await saved.json().then((body) => body.assessment),
+    ])
+    const response = await GET(
+      new NextRequest('https://clinic.test/api/patients/p1/assessments'),
+      ctx
+    )
+    const { assessments } = await response.json()
+    expect(JSON.parse(assessments[0].card)).toMatchObject({
+      diagnosis: 'Class II',
+      profile: 'Convex',
+      teethPresentUpper: ['11', '21'],
+    })
+  })
+
   it('refuses the card for any other clinic', async () => {
     mocks.prisma.hospital.findUnique.mockResolvedValue({
       timezone: 'Africa/Addis_Ababa',

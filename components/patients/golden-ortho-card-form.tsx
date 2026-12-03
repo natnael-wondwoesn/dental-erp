@@ -1,9 +1,7 @@
 'use client'
 
-import type { ReactNode } from 'react'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
+import { useState, type ReactNode } from 'react'
+import Image from 'next/image'
 import { SignaturePad } from '@/components/ui/signature-pad'
 import {
   LOWER_TEETH,
@@ -12,6 +10,7 @@ import {
   UPPER_TEETH,
   type GoldenOrthoCard,
 } from '@/lib/golden-ortho-card'
+import styles from './golden-ortho-card-form.module.css'
 
 type TextKey = {
   [K in keyof GoldenOrthoCard]: GoldenOrthoCard[K] extends string ? K : never
@@ -19,42 +18,31 @@ type TextKey = {
 type RadioKey = keyof typeof RADIO_FIELDS
 type MultiKey = keyof typeof MULTI_FIELDS
 
-const GOLD = 'border-[#e0b46a]'
+const REFERENCE = '/assets/golden-ortho-card-reference.jpg'
 
-function Box({
+function Section({
   title,
+  icon,
   children,
   className = '',
 }: {
   title: string
+  icon?: string
   children: ReactNode
   className?: string
 }) {
   return (
-    <section className={`rounded-lg border ${GOLD} bg-white ${className}`}>
-      <h3 className="inline-block rounded-br-lg rounded-tl-lg bg-[#1f2f5c] px-4 py-1 text-xs font-bold uppercase tracking-wide text-white">
+    <section className={`${styles.section} ${className}`}>
+      <h3 className={styles.sectionTitle}>
+        {icon && <span className={styles.sectionIcon} data-icon={icon} aria-hidden="true" />}
         {title}
       </h3>
-      <div className="space-y-2 p-3 text-sm">{children}</div>
+      <div className={styles.sectionBody}>{children}</div>
     </section>
   )
 }
 
-function Row({ label, children }: { label?: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-      {label && (
-        <span className="min-w-[8.5rem] text-xs font-semibold text-slate-700">{label}</span>
-      )}
-      {children}
-    </div>
-  )
-}
-
-/**
- * The whole card, laid out in the order of the paper card. `readOnly` turns every field off for
- * viewing a saved record; nothing is ever ticked or filled in by this component itself.
- */
+/** An editable, print sized copy of Golden's paper examination card. */
 export function GoldenOrthoCardForm({
   value,
   onChange,
@@ -66,347 +54,422 @@ export function GoldenOrthoCardForm({
   readOnly?: boolean
   dateLabel: string
 }) {
+  const [signatureOpen, setSignatureOpen] = useState<'doctor' | 'patient' | null>(null)
   const set = (patch: Partial<GoldenOrthoCard>) => onChange?.({ ...value, ...patch })
-
-  const text = (
-    k: TextKey,
-    props: { className?: string; placeholder?: string; suffix?: string } = {}
-  ) => (
-    <span className={`inline-flex items-center gap-1 ${props.className ?? 'w-40'}`}>
-      <Input
-        aria-label={k}
-        className="h-7 rounded-none border-0 border-b border-slate-400 px-1 text-sm shadow-none focus-visible:ring-0"
-        value={value[k]}
-        disabled={readOnly}
-        placeholder={props.placeholder}
-        onChange={(e) => set({ [k]: e.target.value } as Partial<GoldenOrthoCard>)}
-      />
-      {props.suffix && <span className="text-xs text-slate-500">{props.suffix}</span>}
-    </span>
-  )
-
-  const area = (k: TextKey, rows = 3) => (
-    <Textarea
+  const field = (k: TextKey, width?: string, label?: string) => (
+    <input
       aria-label={k}
-      rows={rows}
+      className={styles.line}
+      style={width ? { width } : undefined}
+      value={value[k]}
+      disabled={readOnly}
+      onChange={(e) => set({ [k]: e.target.value } as Partial<GoldenOrthoCard>)}
+      title={label}
+    />
+  )
+  const area = (k: TextKey, height?: string) => (
+    <textarea
+      aria-label={k}
+      className={styles.writing}
+      style={height ? { height } : undefined}
       value={value[k]}
       disabled={readOnly}
       onChange={(e) => set({ [k]: e.target.value } as Partial<GoldenOrthoCard>)}
     />
   )
-
-  // One choice per group, printed as tick boxes like the paper card; ticking the chosen one clears it.
-  const pick = (k: RadioKey, only?: readonly string[]) =>
-    (only ?? RADIO_FIELDS[k]).map((option) => (
-      <label key={option} className="inline-flex items-center gap-1 text-xs">
-        <Checkbox
+  const pick = (k: RadioKey) =>
+    RADIO_FIELDS[k].map((option) => (
+      <label key={option} className={styles.choice}>
+        <input
+          type="checkbox"
           aria-label={`${k}: ${option}`}
           checked={value[k] === option}
           disabled={readOnly}
-          onCheckedChange={(on) => set({ [k]: on ? option : '' } as Partial<GoldenOrthoCard>)}
+          onChange={(e) => set({ [k]: e.target.checked ? option : '' } as Partial<GoldenOrthoCard>)}
         />
         {option}
       </label>
     ))
-
-  const multi = (k: MultiKey, options: readonly string[] = MULTI_FIELDS[k], small = false) =>
-    options.map((option) => {
-      const list = value[k] as string[]
-      return (
-        <label
-          key={option}
-          className={`inline-flex items-center gap-1 ${small ? 'flex-col text-[10px]' : 'text-xs'}`}
-        >
-          {small && <span>{option}</span>}
-          <Checkbox
-            aria-label={`${k}: ${option}`}
-            checked={list.includes(option)}
-            disabled={readOnly}
-            onCheckedChange={(on) =>
-              set({
-                [k]: on ? [...list, option] : list.filter((o) => o !== option),
-              } as Partial<GoldenOrthoCard>)
-            }
-          />
-          {!small && option}
-        </label>
-      )
-    })
-
-  const noneYes = (k: 'medicalConditions' | 'medications' | 'allergies', label: string) => (
-    <Row label={label}>
-      {pick(k)}
-      {text(`${k}Details` as TextKey, { className: 'w-56' })}
-    </Row>
+  const multi = (k: MultiKey, options: readonly string[] = MULTI_FIELDS[k]) =>
+    options.map((option) => (
+      <label key={option} className={styles.choice}>
+        <input
+          type="checkbox"
+          aria-label={`${k}: ${option}`}
+          checked={(value[k] as string[]).includes(option)}
+          disabled={readOnly}
+          onChange={(e) => {
+            const list = value[k] as string[]
+            set({
+              [k]: e.target.checked ? [...list, option] : list.filter((o) => o !== option),
+            } as Partial<GoldenOrthoCard>)
+          }}
+        />
+        {option}
+      </label>
+    ))
+  const row = (label: string, children: ReactNode) => (
+    <div className={styles.row}>
+      <span>{label}</span>
+      {children}
+    </div>
   )
+  const history = (k: 'medicalConditions' | 'medications' | 'allergies', label: string) =>
+    row(
+      label,
+      <>
+        {pick(k)}
+        {field(`${k}Details` as TextKey)}
+      </>
+    )
+  const toothRow = (
+    k: 'teethPresentUpper' | 'teethPresentLower',
+    teeth: readonly string[],
+    label: string
+  ) => (
+    <div className={styles.toothRow}>
+      <span className={styles.toothRowLabel}>{label}</span>
+      {teeth.map((tooth) => (
+        <label key={tooth} className={styles.tooth}>
+          {k === 'teethPresentUpper' && <span>{tooth}</span>}
+          <input
+            type="checkbox"
+            aria-label={`${k}: ${tooth}`}
+            checked={(value[k] as string[]).includes(tooth)}
+            disabled={readOnly}
+            onChange={(e) => {
+              const list = value[k] as string[]
+              set({
+                [k]: e.target.checked ? [...list, tooth] : list.filter((o) => o !== tooth),
+              } as Partial<GoldenOrthoCard>)
+            }}
+          />
+          {k === 'teethPresentLower' && <span>{tooth}</span>}
+        </label>
+      ))}
+    </div>
+  )
+  const signature = (kind: 'doctor' | 'patient') => {
+    const data = value[kind === 'doctor' ? 'doctorSignature' : 'patientSignature']
+    return (
+      <span className={styles.signatureLine}>
+        {data && (
+          <Image
+            src={data}
+            alt={kind === 'doctor' ? "Doctor's signature" : 'Patient or guardian signature'}
+            width={180}
+            height={21}
+            unoptimized
+          />
+        )}
+      </span>
+    )
+  }
 
   return (
-    <div className="space-y-3" data-testid="golden-ortho-card">
-      <div className={`grid gap-2 border-b ${GOLD} pb-3 text-sm sm:grid-cols-2`}>
-        <Row label="Patient ID:">{text('patientId')}</Row>
-        <Row label="Date:">
-          <span className="font-medium" data-testid="card-date">
-            {dateLabel}
-          </span>
-        </Row>
-        <Row label="Age:">{text('age', { className: 'w-20' })}</Row>
-        <Row label="Sex:">{pick('sex')}</Row>
-        <Row label="Case No.:">{text('caseNo')}</Row>
-        <Row label="Patient Name:">{text('patientName', { className: 'w-64' })}</Row>
-        <Row label="Address:">{text('address', { className: 'w-64' })}</Row>
-        <Row label="Tel.:">{text('tel')}</Row>
-      </div>
+    <div className={styles.scroll}>
+      <article className={styles.card} data-testid="golden-ortho-card">
+        <header className={styles.brandHeader}>
+          <Image
+            src={REFERENCE}
+            alt=""
+            aria-hidden="true"
+            width={853}
+            height={1280}
+            unoptimized
+            priority
+          />
+          <h2 className={styles.srOnly}>
+            Golden Speciality Dental Clinic — Orthodontic Examination Card — Patient Record
+          </h2>
+        </header>
 
-      <div className="grid gap-3 lg:grid-cols-2">
-        <Box title="Medical History">
-          {noneYes('medicalConditions', 'Medical Conditions:')}
-          {noneYes('medications', 'Medications:')}
-          {noneYes('allergies', 'Allergies:')}
-          <Row label="Habits:">
-            {multi('habits')}
-            {text('habitsOther', { className: 'w-40', placeholder: 'Other' })}
-          </Row>
-          <Row label="Ankyloses suspected:">{pick('ankylosesSuspected')}</Row>
-          <Row label="TMJ symptoms:">{pick('tmjSymptoms')}</Row>
-          <Row label="Trauma history:">
-            {pick('traumaHistory')}
-            {text('traumaDetails', { className: 'w-48', placeholder: 'Details' })}
-          </Row>
-        </Box>
-        <Box title="Facial Analysis">
-          <Row label="Facial Form:">{text('facialForm', { className: 'w-56' })}</Row>
-          <Row label="Profile:">{pick('profile')}</Row>
-          <Row label="Nasolabial Angle:">
-            {text('nasolabialAngle', { className: 'w-24', suffix: '°' })}
-          </Row>
-          <Row label="Lip Competence:">{pick('lipCompetence')}</Row>
-          <Row label="Smile Line:">{pick('smileLine')}</Row>
-          <Row label="Mentolabial sulcus:">{pick('mentolabialSulcus')}</Row>
-          <Row label="Other observations:">{area('facialOtherObservations', 2)}</Row>
-        </Box>
-      </div>
-
-      <Box title="Extra-oral & Intra-oral Examination">
-        <div className="grid gap-4 md:grid-cols-4">
-          <div className="space-y-1">
-            <div className="text-xs font-bold text-[#b07b25]">MOLAR RELATION</div>
-            <Row label="Right:">{pick('molarRight')}</Row>
-            <Row label="Left:">{pick('molarLeft')}</Row>
+        <div className={styles.patientBlock}>
+          <div className={styles.patientTop}>
+            {row('Patient ID:', field('patientId'))}
+            {row(
+              'Date:',
+              <span className={styles.dateLine} data-testid="card-date">
+                {dateLabel}
+              </span>
+            )}
+            {row('Age:', field('age'))}
+            <div className={styles.row}>
+              <span>Sex:</span>
+              {pick('sex')}
+            </div>
+            {row('Case No.:', field('caseNo'))}
           </div>
-          <div className="space-y-1">
-            <div className="text-xs font-bold text-[#b07b25]">CANINE RELATION</div>
-            <Row label="Right:">{pick('canineRight')}</Row>
-            <Row label="Left:">{pick('canineLeft')}</Row>
-          </div>
-          <div className="space-y-1">
-            <Row label="OVERJET">{text('overjet', { className: 'w-20', suffix: 'mm' })}</Row>
-            <Row label="OVERBITE">{text('overbite', { className: 'w-20', suffix: 'mm' })}</Row>
-            <div className="text-xs font-bold text-[#b07b25]">CROSSBITE</div>
-            <Row>{multi('crossbite')}</Row>
-          </div>
-          <div className="space-y-1">
-            <div className="text-xs font-bold text-[#b07b25]">MIDLINE</div>
-            <Row label="Maxillary">
-              {text('midlineMaxillary', { className: 'w-20', suffix: 'mm' })}
-            </Row>
-            <Row label="Mandibular">
-              {text('midlineMandibular', { className: 'w-20', suffix: 'mm' })}
-            </Row>
-            <div className="text-xs font-bold text-[#b07b25]">Deviation</div>
-            <Row>{pick('deviation')}</Row>
+          {row('Patient Name:', field('patientName'))}
+          <div className={styles.patientBottom}>
+            {row('Address:', field('address'))}
+            {row('Tel.:', field('tel'))}
           </div>
         </div>
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="space-y-2">
-            <div className="text-xs font-bold text-[#b07b25]">TEETH PRESENT</div>
-            <div className="flex items-end gap-1">
-              <span className="w-4 text-xs font-bold">U</span>
-              <div className="flex gap-1 overflow-x-auto">
-                {multi('teethPresentUpper', UPPER_TEETH, true)}
-              </div>
-            </div>
-            <div className="flex items-end gap-1">
-              <span className="w-4 text-xs font-bold">L</span>
-              <div className="flex gap-1 overflow-x-auto">
-                {multi('teethPresentLower', LOWER_TEETH, true)}
-              </div>
-            </div>
-          </div>
-          <div className="space-y-1">
-            <Row label="Missing Teeth:">{text('missingTeeth', { className: 'w-56' })}</Row>
-            <Row label="Supernumerary Teeth:">
-              {text('supernumeraryTeeth', { className: 'w-56' })}
-            </Row>
-            <Row label="Impacted Teeth:">{text('impactedTeeth', { className: 'w-56' })}</Row>
-            <Row label="Peg Laterals:">
-              {pick('pegLaterals')}
-              <span className="text-xs font-semibold text-slate-700">Teeth Shape Anomaly:</span>
-              {text('teethShapeAnomaly', { className: 'w-40' })}
-            </Row>
-            <Row label="Other:">{text('examOther', { className: 'w-56' })}</Row>
-          </div>
-        </div>
-      </Box>
 
-      <div className="grid gap-3 lg:grid-cols-3">
-        <Box title="Intra-oral Examination">
-          {(
-            [
-              ['oralMucosa', 'Oral Mucosa:'],
-              ['tongue', 'Tongue:'],
-              ['frenum', 'Frenum:'],
-            ] as const
-          ).map(([k, label]) => (
-            <Row key={k} label={label}>
-              {pick(k)}
-              {text(`${k}Details` as TextKey, { className: 'w-24', placeholder: 'Details' })}
-            </Row>
-          ))}
-          <Row label="Tonsils:">{pick('tonsils')}</Row>
-          <Row label="Oral Hygiene:">{pick('oralHygiene')}</Row>
-          <Row label="Caries Activity:">{pick('cariesActivity')}</Row>
-          <Row label="Gingiva:">{pick('gingiva')}</Row>
-          <Row label="Other Findings:">{area('intraOralOtherFindings', 3)}</Row>
-        </Box>
-        <Box title="Occlusal Analysis">
-          <Row label="Occlusal Plane:">{pick('occlusalPlane')}</Row>
-          <Row label="Curve of Spee:">{pick('curveOfSpee')}</Row>
-          <Row label="Curve of Wilson:">{pick('curveOfWilson')}</Row>
-          <Row label="Occlusal Cant:">{pick('occlusalCant')}</Row>
-          <Row label="Posterior Interference:">{pick('posteriorInterference')}</Row>
-          <Row label="Anterior Interference:">{pick('anteriorInterference')}</Row>
-          <Row label="Other:">{area('occlusalOther', 2)}</Row>
-        </Box>
-        <div className="space-y-3">
-          <Box title="Periodontal Status">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="text-left">
-                  <th className="w-1/3 border p-1">Index</th>
-                  <th className="border p-1">Score</th>
-                  <th className="border p-1">Remarks</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(
-                  [
-                    ['plaqueIndex', 'Plaque Index'],
-                    ['gingivalIndex', 'Gingival Index'],
-                    ['bleedingOnProbing', 'Bleeding on Probing'],
-                    ['calculus', 'Calculus'],
-                    ['pocketDepth', 'Pocket Depth'],
-                  ] as const
-                ).map(([k, label]) => (
-                  <tr key={k}>
-                    <td className="border p-1 font-semibold">{label}</td>
-                    <td className="border p-0">
-                      {text(`${k}Score` as TextKey, { className: 'w-full' })}
-                    </td>
-                    <td className="border p-0">
-                      {text(`${k}Remarks` as TextKey, { className: 'w-full' })}
-                    </td>
+        <div className={styles.topSections}>
+          <Section title="Medical History" icon="▤">
+            {history('medicalConditions', 'Medical Conditions:')}
+            {history('medications', 'Medications:')}
+            {history('allergies', 'Allergies:')}
+            <div className={styles.habits}>
+              <span>Habits:</span>
+              <div className={styles.habitRows}>
+                <div>{multi('habits', MULTI_FIELDS.habits.slice(0, 2))}</div>
+                <div>
+                  {multi('habits', MULTI_FIELDS.habits.slice(2))}
+                  {field('habitsOther')}
+                </div>
+              </div>
+            </div>
+            {row('Ankyloses suspected:', pick('ankylosesSuspected'))}
+            {row('TMJ symptoms:', pick('tmjSymptoms'))}
+            {row(
+              'Trauma history:',
+              <>
+                {pick('traumaHistory')}
+                <span>Details:</span>
+                {field('traumaDetails')}
+              </>
+            )}
+          </Section>
+          <Section title="Facial Analysis" icon="♙">
+            <div className={styles.facialContent}>
+              <div className={styles.profileDrawing} aria-hidden="true">
+                <Image src={REFERENCE} alt="" width={853} height={1280} unoptimized priority />
+              </div>
+              <div className={styles.facialRows}>
+                {row('Facial Form:', field('facialForm'))}
+                {row('Profile:', pick('profile'))}
+                {row('Nasolabial Angle:', <>{field('nasolabialAngle')}°</>)}
+                {row('Lip Competence:', pick('lipCompetence'))}
+                {row('Smile Line:', pick('smileLine'))}
+                {row('Mentolabial sulcus:', pick('mentolabialSulcus'))}
+                {row('Other observations:', field('facialOtherObservations'))}
+                <div className={styles.blankLine} />
+              </div>
+            </div>
+          </Section>
+        </div>
+
+        <Section
+          title="Extra-oral & Intra-oral Examination"
+          icon="♜"
+          className={styles.examSection}
+        >
+          <div className={styles.relations}>
+            <div>
+              <strong>MOLAR RELATION</strong>
+              {row('Right:', pick('molarRight'))}
+              {row('Left:', pick('molarLeft'))}
+            </div>
+            <div>
+              <strong>CANINE RELATION</strong>
+              {row('Right:', pick('canineRight'))}
+              {row('Left:', pick('canineLeft'))}
+            </div>
+            <div>
+              {row('OVERJET', <>{field('overjet')} mm</>)}
+              {row('OVERBITE', <>{field('overbite')} mm</>)}
+              <strong>CROSSBITE</strong>
+              <div>{multi('crossbite')}</div>
+            </div>
+            <div>
+              <strong>MIDLINE</strong>
+              {row('Maxillary', <>{field('midlineMaxillary')} mm</>)}
+              {row('Mandibular', <>{field('midlineMandibular')} mm</>)}
+              <strong>Deviation</strong>
+              <div>{pick('deviation')}</div>
+            </div>
+          </div>
+          <div className={styles.teethArea}>
+            <div className={styles.teethChart}>
+              <strong>TEETH PRESENT</strong>
+              {toothRow('teethPresentUpper', UPPER_TEETH, 'U')}
+              {toothRow('teethPresentLower', LOWER_TEETH, 'L')}
+            </div>
+            <div className={styles.teethNotes}>
+              {row('Missing Teeth:', field('missingTeeth'))}
+              {row('Supernumerary Teeth:', field('supernumeraryTeeth'))}
+              {row('Impacted Teeth:', field('impactedTeeth'))}
+              <div className={styles.row}>
+                <span>Peg Laterals:</span>
+                {pick('pegLaterals')}
+                <span>Teeth Shape Anomaly:</span>
+                {field('teethShapeAnomaly')}
+              </div>
+              {row('Other:', field('examOther'))}
+            </div>
+          </div>
+        </Section>
+
+        <div className={styles.middleSections}>
+          <Section title="Intra-oral Examination" icon="♧">
+            {(['oralMucosa', 'tongue', 'frenum'] as const).map((k) => (
+              <div key={k} className={styles.row}>
+                <span>
+                  {k === 'oralMucosa' ? 'Oral Mucosa:' : k === 'tongue' ? 'Tongue:' : 'Frenum:'}
+                </span>
+                {pick(k)}
+                <span>Details:</span>
+                {field(`${k}Details` as TextKey)}
+              </div>
+            ))}
+            {row('Tonsils:', pick('tonsils'))}
+            {row('Oral Hygiene:', pick('oralHygiene'))}
+            {row('Caries Activity:', pick('cariesActivity'))}
+            {row('Gingiva:', pick('gingiva'))}
+            {row('Other Findings:', field('intraOralOtherFindings'))}
+            <div className={styles.blankLine} />
+          </Section>
+          <Section title="Occlusal Analysis" icon="♧">
+            {row('Occlusal Plane:', pick('occlusalPlane'))}
+            {row('Curve of Spee:', pick('curveOfSpee'))}
+            {row('Curve of Wilson:', pick('curveOfWilson'))}
+            {row('Occlusal Cant:', pick('occlusalCant'))}
+            {row('Posterior Interference:', pick('posteriorInterference'))}
+            {row('Anterior Interference:', pick('anteriorInterference'))}
+            {row('Other:', field('occlusalOther'))}
+            <div className={styles.blankLine} />
+          </Section>
+          <div className={styles.rightMiddle}>
+            <Section title="Periodontal Status" icon="♧">
+              <table className={styles.periodontal}>
+                <thead>
+                  <tr>
+                    <th>Index</th>
+                    <th>Score</th>
+                    <th>Remarks</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </Box>
-          <Box title="TMJ Evaluation">
-            <Row label="Pain:">{pick('tmjPain')}</Row>
-            <Row label="Clicking/Popping:">{pick('tmjClicking')}</Row>
-            <Row label="Limitation of Movement:">{pick('tmjLimitation')}</Row>
-            <Row label="Others:">{text('tmjOthers', { className: 'w-40' })}</Row>
-          </Box>
+                </thead>
+                <tbody>
+                  {(
+                    [
+                      ['plaqueIndex', 'Plaque Index'],
+                      ['gingivalIndex', 'Gingival Index'],
+                      ['bleedingOnProbing', 'Bleeding on Probing'],
+                      ['calculus', 'Calculus'],
+                      ['pocketDepth', 'Pocket Depth'],
+                    ] as const
+                  ).map(([k, label]) => (
+                    <tr key={k}>
+                      <td>{label}</td>
+                      <td>{field(`${k}Score` as TextKey)}</td>
+                      <td>{field(`${k}Remarks` as TextKey)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Section>
+            <Section title="TMJ Evaluation" icon="♧">
+              {row('Pain:', pick('tmjPain'))}
+              {row('Clicking/Popping:', pick('tmjClicking'))}
+              {row('Limitation of Movement:', pick('tmjLimitation'))}
+              {row('Others:', field('tmjOthers'))}
+            </Section>
+          </div>
         </div>
-      </div>
 
-      <Box title="Radiographic Examination">
-        <Row>
-          {multi('radiographs')}
-          {text('radiographsOther', { className: 'w-40', placeholder: 'Other' })}
-        </Row>
-      </Box>
+        <Section title="Radiographic Examination" icon="▧" className={styles.radiographic}>
+          <div>
+            {multi('radiographs', MULTI_FIELDS.radiographs.slice(0, -1))}
+            <span>Other:</span>
+            {field('radiographsOther')}
+          </div>
+        </Section>
 
-      <div className="grid gap-3 lg:grid-cols-2">
-        <Box title="Diagnosis">{area('diagnosis', 6)}</Box>
-        <Box title="Treatment Plan">
-          <Row label="Treatment Objectives:">{area('treatmentObjectives', 2)}</Row>
-          <Row label="Proposed Treatment:">{area('proposedTreatment', 2)}</Row>
-          <Row label="Appliances:">{text('appliances', { className: 'w-64' })}</Row>
-          <Row label="Treatment Duration (Estimated):">
-            {text('treatmentDuration', { className: 'w-40' })}
-          </Row>
-          <Row label="Retention Plan:">{text('retentionPlan', { className: 'w-64' })}</Row>
-        </Box>
-      </div>
-
-      <div className="grid gap-3 lg:grid-cols-2">
-        <Box title="Treatment Done / Progress Notes">{area('treatmentDone', 4)}</Box>
-        <Box title="Next Appointment">
-          <Row label="Date:">
-            <Input
-              type="date"
-              aria-label="nextAppointmentDate"
-              className="h-8 w-44"
-              value={value.nextAppointmentDate}
-              disabled={readOnly}
-              onChange={(e) => set({ nextAppointmentDate: e.target.value })}
-            />
-          </Row>
-          <Row label="Time:">
-            <Input
-              type="time"
-              aria-label="nextAppointmentTime"
-              className="h-8 w-36"
-              value={value.nextAppointmentTime}
-              disabled={readOnly}
-              onChange={(e) => set({ nextAppointmentTime: e.target.value })}
-            />
-          </Row>
-        </Box>
-      </div>
-
-      <div className={`grid gap-3 rounded-lg border ${GOLD} p-3 lg:grid-cols-2`}>
-        <div className="space-y-2">
-          <Row label="Doctor's Name:">{text('doctorName', { className: 'w-56' })}</Row>
-          <div className="text-xs font-semibold text-slate-700">Doctor&apos;s Signature:</div>
-          {readOnly ? (
-            value.doctorSignature && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={value.doctorSignature}
-                alt="Doctor's signature"
-                className="h-20 rounded border"
+        <div className={styles.planSections}>
+          <Section title="Diagnosis" className={styles.diagnosis}>
+            {area('diagnosis', '112px')}
+          </Section>
+          <Section title="Treatment Plan" className={styles.treatmentPlan}>
+            {row('Treatment Objectives:', field('treatmentObjectives'))}
+            {row('Proposed Treatment:', field('proposedTreatment'))}
+            {row('Appliances:', field('appliances'))}
+            {row('Treatment Duration (Estimated):', field('treatmentDuration'))}
+            {row('Retention Plan:', field('retentionPlan'))}
+          </Section>
+        </div>
+        <div className={styles.progressSection}>
+          <div>
+            <h3>Treatment Done / Progress Notes</h3>
+            {area('treatmentDone', '40px')}
+          </div>
+          <div>
+            <h3>Next Appointment</h3>
+            <div className={styles.row}>
+              <span>Date:</span>
+              <input
+                type="date"
+                aria-label="nextAppointmentDate"
+                value={value.nextAppointmentDate}
+                readOnly={readOnly}
+                onChange={(e) => set({ nextAppointmentDate: e.target.value })}
               />
-            )
-          ) : (
+              <span>Time:</span>
+              <input
+                type="time"
+                aria-label="nextAppointmentTime"
+                value={value.nextAppointmentTime}
+                readOnly={readOnly}
+                onChange={(e) => set({ nextAppointmentTime: e.target.value })}
+              />
+            </div>
+          </div>
+        </div>
+        <div className={styles.signatures}>
+          {row("Doctor's Name:", field('doctorName'))}
+          <div className={styles.row}>
+            <span>Signature:</span>
+            {signature('doctor')}
+          </div>
+          <div className={styles.row}>
+            <span>Patient/Guardian Signature:</span>
+            {signature('patient')}
+          </div>
+          {row('Date:', <span className={styles.dateLine}>{dateLabel}</span>)}
+        </div>
+        <footer className={styles.brandFooter}>
+          <Image
+            src={REFERENCE}
+            alt=""
+            aria-hidden="true"
+            width={853}
+            height={1280}
+            unoptimized
+            priority
+          />
+        </footer>
+      </article>
+      {!readOnly && (
+        <div className={styles.signatureEditor}>
+          <div className={styles.signatureButtons}>
+            <button
+              type="button"
+              onClick={() => setSignatureOpen(signatureOpen === 'doctor' ? null : 'doctor')}
+            >
+              Draw doctor signature
+            </button>
+            <button
+              type="button"
+              onClick={() => setSignatureOpen(signatureOpen === 'patient' ? null : 'patient')}
+            >
+              Draw patient/guardian signature
+            </button>
+          </div>
+          {signatureOpen && (
             <SignaturePad
-              value={value.doctorSignature}
-              onChange={(v) => set({ doctorSignature: v })}
+              height={100}
+              value={value[signatureOpen === 'doctor' ? 'doctorSignature' : 'patientSignature']}
+              onChange={(signature) =>
+                set({
+                  [signatureOpen === 'doctor' ? 'doctorSignature' : 'patientSignature']: signature,
+                })
+              }
             />
           )}
         </div>
-        <div className="space-y-2">
-          <div className="text-xs font-semibold text-slate-700">Patient/Guardian Signature:</div>
-          {readOnly ? (
-            value.patientSignature && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={value.patientSignature}
-                alt="Patient or guardian signature"
-                className="h-20 rounded border"
-              />
-            )
-          ) : (
-            <SignaturePad
-              value={value.patientSignature}
-              onChange={(v) => set({ patientSignature: v })}
-            />
-          )}
-          <Row label="Date:">
-            <span className="font-medium">{dateLabel}</span>
-          </Row>
-        </div>
-      </div>
+      )}
     </div>
   )
 }
