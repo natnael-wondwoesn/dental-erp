@@ -21,6 +21,7 @@ import { ArrowLeft, Search, User, Stethoscope, Save, AlertCircle, Plus, Minus } 
 import { DentalChart } from '@/components/treatments/dental-chart'
 import { AbiyExamCardForm } from '@/components/treatments/abiy-exam-card'
 import { EMPTY_ABIY_EXAM_CARD, isAbiyClinic, type AbiyExamCard } from '@/lib/abiy-exam-card'
+import { isGoldenClinicName } from '@/lib/clinic-flags'
 import { procedureCategoryConfig, formatCurrency } from '@/lib/treatment-utils'
 import { VoiceInput } from '@/components/clinical/voice-input'
 import { HandwritingPad } from '@/components/clinical/handwriting-pad'
@@ -84,6 +85,7 @@ export default function NewTreatmentPage() {
 
   // D/R Abiy follows its paper Examination Card instead of the generic clinical notes.
   const [useExamCard, setUseExamCard] = useState(false)
+  const [isGoldenClinic, setIsGoldenClinic] = useState<boolean | null>(null)
   const [examCard, setExamCard] = useState<AbiyExamCard>(() => ({
     ...EMPTY_ABIY_EXAM_CARD,
     date: new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Addis_Ababa' }),
@@ -92,10 +94,11 @@ export default function NewTreatmentPage() {
   useEffect(() => {
     fetch('/api/tenant-branding', { cache: 'no-store' })
       .then((r) => r.json())
-      .then((profile) =>
+      .then((profile) => {
         setUseExamCard(isAbiyClinic(window.location.hostname, profile?.name || ''))
-      )
-      .catch(() => undefined)
+        setIsGoldenClinic(isGoldenClinicName(profile?.name))
+      })
+      .catch(() => setIsGoldenClinic(false))
   }, [])
 
   // Form state
@@ -403,6 +406,13 @@ export default function NewTreatmentPage() {
       </Card>
     </>
   )
+  const dentalChart = selectedPatient && !useExamCard && (
+    <DentalChart
+      patientId={selectedPatient.id}
+      selectedTeeth={formData.toothNumbers}
+      onTeethSelect={(teeth) => setFormData({ ...formData, toothNumbers: teeth })}
+    />
+  )
 
   return (
     <div className="space-y-6">
@@ -508,13 +518,7 @@ export default function NewTreatmentPage() {
         {!useExamCard && treatmentDetailsCard}
 
         {/* Dental Chart */}
-        {selectedPatient && !useExamCard && (
-          <DentalChart
-            patientId={selectedPatient.id}
-            selectedTeeth={formData.toothNumbers}
-            onTeethSelect={(teeth) => setFormData({ ...formData, toothNumbers: teeth })}
-          />
-        )}
+        {isGoldenClinic === false && dentalChart}
 
         {useExamCard ? (
           <>
@@ -794,6 +798,7 @@ export default function NewTreatmentPage() {
 
         {!useExamCard && (
           <>
+            {isGoldenClinic === true && dentalChart}
             {/* Follow-up */}
             <Card>
               <CardHeader>
