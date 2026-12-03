@@ -34,6 +34,10 @@ export type PatientFacts = {
   id: string
   dateOfBirth: string | null // YYYY-MM-DD
   gender: 'MALE' | 'FEMALE' | 'OTHER' | null
+  /** Age typed at registration, used only when there is no birth date. */
+  age?: number | null
+  /** Day (YYYY-MM-DD) the patient was registered; the typed age was true on that day. */
+  registeredOn?: string
 }
 
 /** Completed years on `day` (both YYYY-MM-DD); null when the birth date is missing or in the future. */
@@ -46,6 +50,17 @@ export function ageOn(dateOfBirth: string | null, day: string): number | null {
   return age >= 0 ? age : null
 }
 
+/**
+ * The patient's age on `day`. From the birth date when there is one; otherwise the age typed at
+ * registration plus the whole years since the registration day.
+ */
+export function patientAgeOn(p: PatientFacts, day: string): number | null {
+  if (p.dateOfBirth) return ageOn(p.dateOfBirth, day)
+  if (p.age === null || p.age === undefined) return null
+  const since = p.registeredOn ? ageOn(p.registeredOn, day) : 0
+  return p.age + (since ?? 0)
+}
+
 export function bandOf(bands: Band[], age: number): Band | undefined {
   return bands.find((b) => age >= b.min && (b.max === null || age <= b.max))
 }
@@ -56,7 +71,7 @@ const emptyCells = (bands: Band[]): Cells =>
 
 /** Adds one person-event to `cells`; returns false when age or sex cannot be classified. */
 function place(cells: Cells, bands: Band[], p: PatientFacts | undefined, day: string): boolean {
-  const age = p ? ageOn(p.dateOfBirth, day) : null
+  const age = p ? patientAgeOn(p, day) : null
   const band = age === null ? undefined : bandOf(bands, age)
   const sex: SexKey | null =
     p?.gender === 'MALE' ? 'male' : p?.gender === 'FEMALE' ? 'female' : null

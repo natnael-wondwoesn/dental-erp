@@ -9,6 +9,7 @@ import { getCurrentUser } from '@/lib/api-client'
 import { hmsReportToCsv } from '@/lib/hms/csv'
 import { ETH_MONTHS, reportingPeriod, toEthiopian } from '@/lib/hms/ethiopian-calendar'
 import type { HmsReport } from '@/lib/hms/report'
+import { STANDARD_DISEASES } from '@/lib/hms/standard-diseases'
 
 interface Disease {
   id: string
@@ -409,6 +410,25 @@ function ManageDiseases({ diseases, onChanged }: { diseases: Disease[]; onChange
   const [name, setName] = useState('')
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
+  const [picked, setPicked] = useState<Set<string>>(new Set())
+  const have = new Set(diseases.map((d) => d.name.toLowerCase()))
+  const available = STANDARD_DISEASES.filter((d) => !have.has(d.name.toLowerCase()))
+
+  const addPicked = async () => {
+    setError('')
+    const lines = available
+      .filter((d) => picked.has(d.name))
+      .map(({ code, name }) => ({ code, name }))
+    const res = await fetch('/api/hms/diseases', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ diseases: lines }),
+    })
+    const body = await res.json().catch(() => ({}))
+    if (!res.ok) return setError(body.error || 'Failed to add')
+    setPicked(new Set())
+    onChanged()
+  }
 
   const add = async () => {
     setError('')
@@ -459,6 +479,40 @@ function ManageDiseases({ diseases, onChanged }: { diseases: Disease[]; onChange
         </Button>
       </div>
       {error && <p className="text-sm text-red-600">{error}</p>}
+      {available.length > 0 && (
+        <details className="rounded-md border p-2 text-sm">
+          <summary className="cursor-pointer font-medium">Add from the standard list</summary>
+          <p className="my-2 text-xs text-muted-foreground">
+            Golden&apos;s paper form lines first, then the oral and dental entries of the Ethiopia
+            Simplified ICD-11 (ESV-ICD-11). Tick what your form reports.
+          </p>
+          <ul className="max-h-64 space-y-1 overflow-y-auto">
+            {available.map((d) => (
+              <li key={d.name}>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={picked.has(d.name)}
+                    onChange={(e) => {
+                      const next = new Set(picked)
+                      if (e.target.checked) next.add(d.name)
+                      else next.delete(d.name)
+                      setPicked(next)
+                    }}
+                  />
+                  <span>
+                    {d.code ? `${d.code} · ` : ''}
+                    {d.name}
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+          <Button className="mt-2" size="sm" onClick={addPicked} disabled={picked.size === 0}>
+            Add {picked.size || ''} selected
+          </Button>
+        </details>
+      )}
       <ul className="divide-y text-sm">
         {diseases.map((d) => (
           <li key={d.id} className="flex items-center justify-between py-2">

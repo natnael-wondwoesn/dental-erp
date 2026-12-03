@@ -98,7 +98,7 @@ export async function loadHmsReport(hospitalId: string, from: string, to: string
   const people = ids.length
     ? await prisma.patient.findMany({
         where: { hospitalId, id: { in: ids } },
-        select: { id: true, dateOfBirth: true, gender: true },
+        select: { id: true, dateOfBirth: true, age: true, gender: true, createdAt: true },
       })
     : []
 
@@ -112,6 +112,8 @@ export async function loadHmsReport(hospitalId: string, from: string, to: string
       id: p.id,
       dateOfBirth: p.dateOfBirth ? p.dateOfBirth.toISOString().slice(0, 10) : null,
       gender: p.gender,
+      age: p.age,
+      registeredOn: p.createdAt.toISOString().slice(0, 10),
     })),
   })
 }

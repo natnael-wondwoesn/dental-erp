@@ -6,7 +6,14 @@ import {
   reportingPeriod,
   toEthiopian,
 } from '@/lib/hms/ethiopian-calendar'
-import { ageOn, assembleHmsReport, bandOf, DISEASE_BANDS, TALLY_BANDS } from '@/lib/hms/report'
+import {
+  ageOn,
+  assembleHmsReport,
+  bandOf,
+  DISEASE_BANDS,
+  patientAgeOn,
+  TALLY_BANDS,
+} from '@/lib/hms/report'
 
 describe('Ethiopian calendar', () => {
   it('converts known dates both ways', () => {
@@ -35,6 +42,29 @@ describe('Ethiopian calendar', () => {
     const last = reportingPeriod(2018, 12)
     const next = reportingPeriod(2019, 1)
     expect(new Date(next.from).getTime() - new Date(last.to).getTime()).toBe(86_400_000)
+  })
+})
+
+describe('patientAgeOn', () => {
+  it('prefers the birth date', () => {
+    const p = { id: 'x', dateOfBirth: '2000-06-15', gender: 'MALE' as const, age: 99 }
+    expect(patientAgeOn(p, '2026-06-15')).toBe(26)
+  })
+  it('falls back to the age typed at registration plus whole years since', () => {
+    const p = {
+      id: 'x',
+      dateOfBirth: null,
+      gender: 'MALE' as const,
+      age: 29,
+      registeredOn: '2026-03-10',
+    }
+    expect(patientAgeOn(p, '2026-08-01')).toBe(29)
+    expect(patientAgeOn(p, '2027-03-09')).toBe(29)
+    expect(patientAgeOn(p, '2027-03-10')).toBe(30)
+  })
+  it('is unknown with neither', () => {
+    expect(patientAgeOn({ id: 'x', dateOfBirth: null, gender: null }, '2026-08-01')).toBeNull()
+    expect(patientAgeOn({ id: 'x', dateOfBirth: null, gender: null, age: 0 }, '2026-08-01')).toBe(0)
   })
 })
 

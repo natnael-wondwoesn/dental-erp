@@ -99,6 +99,23 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       if (cost === null) cost = Number(procedure.basePrice)
     }
 
+    // Diseases ticked on the card are also counted on the HMS report (saved with the assessment).
+    const rawIds = (body as { hmsDiseaseIds?: unknown } | null)?.hmsDiseaseIds
+    const diseaseIds = Array.isArray(rawIds)
+      ? [...new Set(rawIds.filter((v): v is string => typeof v === 'string' && v !== ''))]
+      : []
+    if (diseaseIds.length > 30) {
+      return NextResponse.json({ error: 'Too many diseases selected' }, { status: 400 })
+    }
+    if (diseaseIds.length > 0) {
+      const known = await prisma.hmsDisease.count({
+        where: { id: { in: diseaseIds }, hospitalId, isActive: true },
+      })
+      if (known !== diseaseIds.length) {
+        return NextResponse.json({ error: 'Disease not found' }, { status: 400 })
+      }
+    }
+
     const prefix = treatmentNumberPrefix(new Date(), hospital?.timezone)
     for (let attempt = 0; attempt < 5; attempt++) {
       const last = await prisma.patientAssessment.findFirst({
@@ -107,21 +124,34 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         select: { treatmentNo: true },
       })
       try {
-        const treatment = await prisma.patientAssessment.create({
-          data: {
-            hospitalId,
-            treatmentNo: nextTreatmentNumber(prefix, last?.treatmentNo),
-            patientId: id,
-            doctorId: doctor.id,
-            vitalSigns: input.vitalSigns,
-            others: input.others,
-            procedure: procedureName,
-            procedureId: input.procedureId,
-            procedureCategory,
-            cost,
-            card,
-          },
-          include,
+        const treatment = await prisma.$transaction(async (tx) => {
+          const created = await tx.patientAssessment.create({
+            data: {
+              hospitalId,
+              treatmentNo: nextTreatmentNumber(prefix, last?.treatmentNo),
+              patientId: id,
+              doctorId: doctor.id,
+              vitalSigns: input.vitalSigns,
+              others: input.others,
+              procedure: procedureName,
+              procedureId: input.procedureId,
+              procedureCategory,
+              cost,
+              card,
+            },
+            include,
+          })
+          if (diseaseIds.length > 0) {
+            await tx.hmsDiagnosis.createMany({
+              data: diseaseIds.map((diseaseId) => ({
+                hospitalId,
+                patientId: id,
+                diseaseId,
+                doctorId: doctor.id,
+              })),
+            })
+          }
+          return created
         })
         return NextResponse.json({ assessment: treatment }, { status: 201 })
       } catch (cause: any) {

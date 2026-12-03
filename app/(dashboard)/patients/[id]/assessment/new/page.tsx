@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { GoldenOrthoCardForm } from '@/components/patients/golden-ortho-card-form'
 import { emptyGoldenOrthoCard, type GoldenOrthoCard } from '@/lib/golden-ortho-card'
 import { useGoldenClinic } from '@/hooks/use-golden-clinic'
+import { useTenantAccess } from '@/components/saas/tenant-access'
 
 const ageOf = (dob?: string | null) => {
   if (!dob) return ''
@@ -27,6 +28,9 @@ export default function NewGoldenAssessmentPage() {
   const [date, setDate] = useState('')
   const [ready, setReady] = useState(false)
   const [saving, setSaving] = useState(false)
+  const hasHms = useTenantAccess()?.modules.includes('hms' as never) === true
+  const [diseases, setDiseases] = useState<{ id: string; code: string; name: string }[]>([])
+  const [picked, setPicked] = useState<string[]>([])
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -54,6 +58,14 @@ export default function NewGoldenAssessmentPage() {
       .catch(() => setError('Could not load the patient.'))
   }, [id, isGolden])
 
+  useEffect(() => {
+    if (!hasHms) return
+    fetch('/api/hms/diseases', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : { diseases: [] }))
+      .then((b) => setDiseases((b.diseases as any[]).filter((d) => d.isActive)))
+      .catch(() => setDiseases([]))
+  }, [hasHms])
+
   if (isGolden === null) return <Loader2 className="h-5 w-5 animate-spin" />
   if (isGolden === false) {
     return <p className="p-6 text-sm text-muted-foreground">This page is not available.</p>
@@ -66,7 +78,7 @@ export default function NewGoldenAssessmentPage() {
       const res = await fetch(`/api/patients/${id}/assessments`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ card }),
+        body: JSON.stringify({ card, hmsDiseaseIds: picked }),
       })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(body.error || 'Failed to save the examination card')
@@ -94,6 +106,33 @@ export default function NewGoldenAssessmentPage() {
         <GoldenOrthoCardForm value={card} onChange={setCard} dateLabel={date} />
       ) : (
         !error && <Loader2 className="h-5 w-5 animate-spin" />
+      )}
+      {hasHms && diseases.length > 0 && (
+        <section className="space-y-2 rounded-lg border p-3" data-testid="hms-diagnoses">
+          <h2 className="text-sm font-semibold">Diagnosis for the Ministry (HMS) report</h2>
+          <p className="text-xs text-muted-foreground">
+            Ticked diseases are counted on the monthly OPD disease report when you save.
+          </p>
+          <ul className="grid gap-1 sm:grid-cols-2">
+            {diseases.map((d) => (
+              <li key={d.id}>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={picked.includes(d.id)}
+                    onChange={(e) =>
+                      setPicked(
+                        e.target.checked ? [...picked, d.id] : picked.filter((x) => x !== d.id)
+                      )
+                    }
+                  />
+                  {d.code ? `${d.code} · ` : ''}
+                  {d.name}
+                </label>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       {error && <p className="text-sm text-red-600">{error}</p>}
       <Button onClick={save} disabled={saving || !ready}>

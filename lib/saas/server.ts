@@ -119,3 +119,17 @@ export async function assertModuleWrite(tenantId: string, modules: string[]) {
     throw new Error('Subscription or module does not allow this operation')
   }
 }
+
+/**
+ * True when this clinic's plan explicitly includes `module`. False when SaaS enforcement is off
+ * (nothing is granted there, so module-specific rules do not apply). Never throws.
+ */
+export async function hospitalHasModule(tenantId: string, module: string): Promise<boolean> {
+  if (saasEnforcement() === 'disabled') return false
+  try {
+    const policy = await requestSaaSAccess(tenantId)
+    return policy.modules.includes(module as never)
+  } catch {
+    return false
+  }
+}
