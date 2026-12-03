@@ -121,6 +121,13 @@ export const navigation: NavSection[] = [
         roles: ['ADMIN', 'DOCTOR', 'RECEPTIONIST'],
       },
       {
+        // Shown only to clinics that have the HMS module (see modulesForPath).
+        title: 'HMS Report',
+        href: '/hms',
+        icon: BarChart3,
+        roles: ['ADMIN', 'DOCTOR'],
+      },
+      {
         title: 'Prescriptions',
         href: '/prescriptions',
         icon: ClipboardList,

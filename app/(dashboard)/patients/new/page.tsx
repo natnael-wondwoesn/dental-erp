@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { useTenantAccess } from '@/components/saas/tenant-access'
+import { requiredAge, requiredGender } from '@/lib/hms/registration'
 import { useBtfanaClinic } from '@/hooks/use-btfana-clinic'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -35,6 +37,8 @@ export default function NewPatientPage() {
   const { toast } = useToast()
   const [submitting, setSubmitting] = useState(false)
   const isBtfana = useBtfanaClinic()
+  // Clinics with the HMS module must record age and sex: the Ministry reports are grouped by both.
+  const ageRequired = useTenantAccess()?.modules.includes('hms' as never) === true
   // btFana registers only the essentials (no birth date, blood group, email, emergency contact...).
   const slim = isBtfana === true
 
@@ -75,6 +79,19 @@ export default function NewPatientPage() {
         description: 'First name, last name, and phone are required.',
       })
       return
+    }
+
+    if (ageRequired) {
+      const age = requiredAge(form.age, form.dateOfBirth)
+      if (!age.ok) {
+        toast({ variant: 'destructive', title: 'Validation Error', description: age.error })
+        return
+      }
+      const sex = requiredGender(form.gender)
+      if (!sex.ok) {
+        toast({ variant: 'destructive', title: 'Validation Error', description: sex.error })
+        return
+      }
     }
 
     setSubmitting(true)
@@ -191,10 +208,11 @@ export default function NewPatientPage() {
                 </div>
               )}
               <div className="space-y-2">
-                <Label htmlFor="age">Age</Label>
+                <Label htmlFor="age">Age{ageRequired ? ' *' : ''}</Label>
                 <Input
                   id="age"
                   type="number"
+                  required={ageRequired}
                   value={form.age}
                   onChange={(e) => updateField('age', e.target.value)}
                   placeholder="Age"
@@ -203,7 +221,7 @@ export default function NewPatientPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="gender">Gender</Label>
+                <Label htmlFor="gender">Gender{ageRequired ? ' *' : ''}</Label>
                 <Select value={form.gender} onValueChange={(v) => updateField('gender', v)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select gender" />
@@ -211,7 +229,7 @@ export default function NewPatientPage() {
                   <SelectContent>
                     <SelectItem value="MALE">Male</SelectItem>
                     <SelectItem value="FEMALE">Female</SelectItem>
-                    <SelectItem value="OTHER">Other</SelectItem>
+                    {!ageRequired && <SelectItem value="OTHER">Other</SelectItem>}
                   </SelectContent>
                 </Select>
               </div>

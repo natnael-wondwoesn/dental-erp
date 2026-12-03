@@ -131,6 +131,13 @@ describe('loadSiteConfig', () => {
     expect(config.clinic.name.en).toBe('btFana Speciality Dental Clinic')
   })
 
+  it('ships a validated Golden profile', () => {
+    process.env.SITE_ID = 'golden'
+    const config = loadSiteConfig()
+    expect(config.clinic.name.en).toBe('Golden Speciality Dental Clinic')
+    expect(config.contact.phones).toEqual(['+251911099743', '+251931333355'])
+  })
+
   it('throws and names the path when the file is missing', () => {
     process.env.SITE_CONFIG_PATH = '/nonexistent/site.json'
     expect(() => loadSiteConfig()).toThrow(/\/nonexistent\/site\.json/)

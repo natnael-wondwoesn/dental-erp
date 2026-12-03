@@ -15,9 +15,13 @@ const mocks = vi.hoisted(() => ({
     hospital: { findUnique: vi.fn() },
     procedure: { findFirst: vi.fn(), findMany: vi.fn() },
     patientAssessment: { findMany: vi.fn(), findFirst: vi.fn(), create: vi.fn() },
+    hmsDisease: { count: vi.fn() },
+    hmsDiagnosis: { createMany: vi.fn() },
+    $transaction: undefined as any,
   },
   requireAuthAndRole: vi.fn(),
 }))
+mocks.prisma.$transaction = (fn: any) => fn(mocks.prisma)
 vi.mock('@/lib/prisma', () => ({ prisma: mocks.prisma }))
 vi.mock('@/lib/api-helpers', () => ({ requireAuthAndRole: mocks.requireAuthAndRole }))
 
@@ -196,5 +200,66 @@ describe('assessments API', () => {
       hospitalId: 'h1',
       isActive: true,
     })
+  })
+})
+
+describe('Golden examination card and HMS diagnoses', () => {
+  const golden = () =>
+    mocks.prisma.hospital.findUnique.mockResolvedValue({
+      timezone: 'Africa/Addis_Ababa',
+      name: 'Golden Speciality Dental Clinic',
+    })
+  beforeEach(() => {
+    vi.clearAllMocks()
+    signedIn()
+    mocks.prisma.patient.findFirst.mockResolvedValue({ id: 'p1', hospitalId: 'h1' })
+    mocks.prisma.staff.findFirst.mockResolvedValue({ id: 's1', hospitalId: 'h1' })
+    mocks.prisma.patientAssessment.findFirst.mockResolvedValue(null)
+    mocks.prisma.patientAssessment.create.mockImplementation(async ({ data }) => ({
+      id: 'a1',
+      ...data,
+    }))
+  })
+
+  it('saves the card as a new record without needing vitals or notes', async () => {
+    golden()
+    const res = await post({ card: { diagnosis: 'Class II', profile: 'Convex', junk: 'x' } })
+    expect(res.status).toBe(201)
+    const card = JSON.parse(created().card)
+    expect(card.diagnosis).toBe('Class II')
+    expect(card.profile).toBe('Convex')
+    expect('junk' in card).toBe(false)
+  })
+
+  it('refuses the card for any other clinic', async () => {
+    mocks.prisma.hospital.findUnique.mockResolvedValue({
+      timezone: 'Africa/Addis_Ababa',
+      name: 'btFana Speciality Dental Clinic',
+    })
+    const res = await post({ card: { diagnosis: 'x' } })
+    expect(res.status).toBe(403)
+    expect(mocks.prisma.patientAssessment.create).not.toHaveBeenCalled()
+  })
+
+  it('also records the ticked diseases for the HMS report, in the same save', async () => {
+    golden()
+    mocks.prisma.hmsDisease.count.mockResolvedValue(2)
+    const res = await post({ card: { diagnosis: 'x' }, hmsDiseaseIds: ['d1', 'd2', 'd1'] })
+    expect(res.status).toBe(201)
+    expect(mocks.prisma.hmsDiagnosis.createMany).toHaveBeenCalledWith({
+      data: [
+        { hospitalId: 'h1', patientId: 'p1', diseaseId: 'd1', doctorId: 's1' },
+        { hospitalId: 'h1', patientId: 'p1', diseaseId: 'd2', doctorId: 's1' },
+      ],
+    })
+  })
+
+  it('refuses diseases that are not this clinic’s active lines, saving nothing', async () => {
+    golden()
+    mocks.prisma.hmsDisease.count.mockResolvedValue(1)
+    const res = await post({ card: { diagnosis: 'x' }, hmsDiseaseIds: ['d1', 'other'] })
+    expect(res.status).toBe(400)
+    expect(mocks.prisma.patientAssessment.create).not.toHaveBeenCalled()
+    expect(mocks.prisma.hmsDiagnosis.createMany).not.toHaveBeenCalled()
   })
 })
