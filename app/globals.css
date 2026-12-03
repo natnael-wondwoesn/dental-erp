@@ -464,3 +464,8 @@ html[lang='am'] [data-identifier='true'] {
     @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
   }
 }
+@media print {
+  .golden-print-toolbar {
+    display: none !important;
+  }
+}

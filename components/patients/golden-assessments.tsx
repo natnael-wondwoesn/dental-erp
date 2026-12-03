@@ -12,7 +12,11 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { GoldenOrthoCardForm } from '@/components/patients/golden-ortho-card-form'
-import { parseGoldenOrthoCard, type GoldenOrthoCard } from '@/lib/golden-ortho-card'
+import {
+  goldenAssessmentDate,
+  parseGoldenOrthoCard,
+  type GoldenOrthoCard,
+} from '@/lib/golden-ortho-card'
 
 interface Row {
   id: string
@@ -22,7 +26,7 @@ interface Row {
   doctor?: { firstName: string; lastName: string } | null
 }
 
-const day = (v: string) => new Date(v).toLocaleDateString()
+const day = goldenAssessmentDate
 
 /** Saved examination cards, newest first. Each one opens read-only with its own original date. */
 export function GoldenAssessmentsSection({
@@ -91,6 +95,14 @@ export function GoldenAssessmentsSection({
                 <DialogTitle>Orthodontic Examination Card · {open.row.treatmentNo}</DialogTitle>
                 <DialogDescription>Saved {day(open.row.createdAt)}. Read-only.</DialogDescription>
               </DialogHeader>
+              <Button asChild variant="outline" size="sm" className="w-fit">
+                <Link
+                  href={`/golden-orthodontic-print/${patientId}/${open.row.id}`}
+                  target="_blank"
+                >
+                  Print card
+                </Link>
+              </Button>
               <GoldenOrthoCardForm value={open.card} readOnly dateLabel={day(open.row.createdAt)} />
             </>
           )}

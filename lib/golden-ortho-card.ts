@@ -171,6 +171,8 @@ export const TEXT_FIELDS = {
 export const DATE_FIELDS = ['nextAppointmentDate'] as const
 /** Drawn signatures (PNG data URLs). */
 export const SIGNATURE_FIELDS = ['doctorSignature', 'patientSignature'] as const
+export const goldenAssessmentDate = (value: string) =>
+  new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Addis_Ababa' }).format(new Date(value))
 const SIGNATURE_MAX = 200_000
 const PNG_DATA_URL = /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/
 
