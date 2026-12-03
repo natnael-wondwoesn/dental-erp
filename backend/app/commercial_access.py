@@ -37,6 +37,7 @@ class ModuleId(StrEnum):
     STERILIZATION = "sterilization"
     DEVICES = "devices"
     DATA_IMPORT = "data_import"
+    HMS = "hms"
 
 
 MODULE_DEPENDENCIES = MappingProxyType(
@@ -63,6 +64,7 @@ MODULE_DEPENDENCIES = MappingProxyType(
         ModuleId.STERILIZATION: frozenset({ModuleId.CORE}),
         ModuleId.DEVICES: frozenset({ModuleId.CORE}),
         ModuleId.DATA_IMPORT: frozenset({ModuleId.CORE}),
+        ModuleId.HMS: frozenset({ModuleId.PATIENTS}),
     }
 )
 

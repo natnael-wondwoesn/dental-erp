@@ -65,6 +65,8 @@ model Hospital {
   patients               Patient[]
   patientAssessments     PatientAssessment[]
   patientFollowUps       PatientFollowUp[]
+  hmsDiseases            HmsDisease[]
+  hmsDiagnoses           HmsDiagnosis[]
   appointments           Appointment[]
   treatments             Treatment[]
   treatmentPlans         TreatmentPlan[]
@@ -358,6 +360,7 @@ model Staff {
   appointments       Appointment[]       @relation("DoctorAppointments")
   patientAssessments PatientAssessment[]
   patientFollowUps   PatientFollowUp[]
+  hmsDiagnoses       HmsDiagnosis[]
   treatments         Treatment[]
   prescriptions      Prescription[]
   attendance         Attendance[]
@@ -494,6 +497,7 @@ model Patient {
   appointments       Appointment[]
   assessments        PatientAssessment[]
   followUps          PatientFollowUp[]
+  hmsDiagnoses       HmsDiagnosis[]
   treatments         Treatment[]
   treatmentPlans     TreatmentPlan[]
   dentalChart        DentalChartEntry[]
@@ -940,6 +944,41 @@ model PatientFollowUp {
   @@index([patientId, createdAt])
   @@index([doctorId])
   @@index([appointmentId])
+}
+
+/// A disease line on the clinic's Ministry OPD disease form (name and code as printed on its paper).
+model HmsDisease {
+  id         String   @id @default(cuid())
+  hospitalId String
+  code       String   @default("")
+  name       String
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  hospital  Hospital       @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  diagnoses HmsDiagnosis[]
+
+  @@unique([hospitalId, name])
+  @@index([hospitalId])
+}
+
+/// One diagnosis recorded for a patient, counted on the monthly HMS disease report. Append-only.
+model HmsDiagnosis {
+  id         String   @id @default(cuid())
+  hospitalId String
+  patientId  String
+  diseaseId  String
+  doctorId   String
+  createdAt  DateTime @default(now())
+
+  hospital Hospital   @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  patient  Patient    @relation(fields: [patientId], references: [id])
+  disease  HmsDisease @relation(fields: [diseaseId], references: [id])
+  doctor   Staff      @relation(fields: [doctorId], references: [id])
+
+  @@index([hospitalId, createdAt])
+  @@index([patientId])
+  @@index([diseaseId])
 }
 
 model Treatment {

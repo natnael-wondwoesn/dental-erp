@@ -130,6 +130,7 @@ export function modulesForPath(rawPath: string): ModuleId[] | null {
     'sterilization',
     'devices',
     'video',
+    'hms',
   ] as ModuleId[]) {
     if (is(`/${key}`) || (key === 'staff' && is('/staff-invites'))) return [key]
   }

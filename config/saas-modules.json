@@ -20,5 +20,6 @@
   "ai": ["core"],
   "sterilization": ["core"],
   "devices": ["core"],
-  "data_import": ["core"]
+  "data_import": ["core"],
+  "hms": ["patients"]
 }
