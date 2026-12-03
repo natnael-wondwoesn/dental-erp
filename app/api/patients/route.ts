@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAuthAndRole, checkPatientLimit } from '@/lib/api-helpers'
 import { hospitalHasModule } from '@/lib/saas/server'
-import { requiredAge } from '@/lib/hms/registration'
+import { requiredAge, requiredGender } from '@/lib/hms/registration'
 
 // Generate unique patient ID for the hospital
 async function generatePatientId(hospitalId: string): Promise<string> {
@@ -154,12 +154,14 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Clinics with the HMS module must record age (Ministry reports are grouped by age band).
+    // Clinics with the HMS module must record age and sex (Ministry reports are grouped by both).
     let storedAge = age
     if (await hospitalHasModule(hospitalId, 'hms')) {
       const required = requiredAge(age, dateOfBirth)
       if (!required.ok) return NextResponse.json({ error: required.error }, { status: 400 })
       storedAge = required.age
+      const sex = requiredGender(gender)
+      if (!sex.ok) return NextResponse.json({ error: sex.error }, { status: 400 })
     }
 
     // Check for duplicate phone within this hospital

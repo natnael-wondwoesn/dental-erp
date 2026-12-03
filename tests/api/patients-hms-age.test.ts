@@ -27,7 +27,7 @@ const post = (body: object) =>
     })
   )
 
-describe('patient registration: age is mandatory for clinics with the HMS module', () => {
+describe('patient registration: age and sex are mandatory for clinics with the HMS module', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(requireAuthAndRole).mockResolvedValue({
@@ -48,15 +48,22 @@ describe('patient registration: age is mandatory for clinics with the HMS module
     expect(prisma.patient.create).not.toHaveBeenCalled()
   })
 
+  it('refuses a registration with no Male/Female sex', async () => {
+    vi.mocked(hospitalHasModule).mockResolvedValue(true)
+    expect((await post({ age: 30 })).status).toBe(400)
+    expect((await post({ age: 30, gender: 'OTHER' })).status).toBe(400)
+    expect(prisma.patient.create).not.toHaveBeenCalled()
+  })
+
   it('refuses an age that is not a whole number from 0 to 150', async () => {
     vi.mocked(hospitalHasModule).mockResolvedValue(true)
-    expect((await post({ age: 200 })).status).toBe(400)
-    expect((await post({ age: '3.5' })).status).toBe(400)
+    expect((await post({ age: 200, gender: 'MALE' })).status).toBe(400)
+    expect((await post({ age: '3.5', gender: 'MALE' })).status).toBe(400)
   })
 
   it('saves the age', async () => {
     vi.mocked(hospitalHasModule).mockResolvedValue(true)
-    expect((await post({ age: '34' })).status).toBe(201)
+    expect((await post({ age: '34', gender: 'FEMALE' })).status).toBe(201)
     expect(prisma.patient.create.mock.calls[0][0].data.age).toBe(34)
   })
 

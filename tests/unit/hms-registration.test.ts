@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { requiredAge } from '@/lib/hms/registration'
+import { requiredAge, requiredGender } from '@/lib/hms/registration'
 
 const today = new Date('2026-12-03T00:00:00Z')
 
@@ -21,5 +21,15 @@ describe('requiredAge (HMS clinics)', () => {
   })
   it('keeps the typed age even when a birth date is given', () => {
     expect(requiredAge('40', '1990-12-03', today)).toEqual({ ok: true, age: 40 })
+  })
+})
+
+describe('requiredGender (HMS clinics)', () => {
+  it('accepts Male or Female only', () => {
+    expect(requiredGender('MALE')).toEqual({ ok: true, gender: 'MALE' })
+    expect(requiredGender('FEMALE')).toEqual({ ok: true, gender: 'FEMALE' })
+    for (const bad of [undefined, null, '', 'OTHER', 'male']) {
+      expect(requiredGender(bad).ok).toBe(false)
+    }
   })
 })

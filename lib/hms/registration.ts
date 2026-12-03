@@ -28,3 +28,14 @@ export function requiredAge(
   }
   return { ok: false, error: 'Age is required.' }
 }
+
+/**
+ * Clinics with the HMS module must record Male or Female: the Ministry reports have only those
+ * two columns, so "Other" or a blank would leave the patient out of the counts.
+ */
+export function requiredGender(
+  gender: unknown
+): { ok: true; gender: 'MALE' | 'FEMALE' } | { ok: false; error: string } {
+  if (gender === 'MALE' || gender === 'FEMALE') return { ok: true, gender }
+  return { ok: false, error: 'Gender (Male or Female) is required.' }
+}
