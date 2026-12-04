@@ -19,6 +19,9 @@
     },
     {
       "client": "golden"
+    },
+    {
+      "client": "goodnews"
     }
   ]
 }
