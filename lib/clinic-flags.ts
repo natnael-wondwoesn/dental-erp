@@ -7,3 +7,21 @@ export function isBtfanaClinicName(name: string | null | undefined): boolean {
 export function isGoldenClinicName(name: string | null | undefined): boolean {
   return /golden/i.test(name ?? '')
 }
+
+/** Good News-only registration form (no alternate phone, email, region, postal code), by clinic name. */
+export function isGoodNewsClinicName(name: string | null | undefined): boolean {
+  return /good\s*news/i.test(name ?? '')
+}
+
+/** Good News reception may open the prescription pages (and /forms, which the role already has). */
+export function isGoodNewsReceptionPath(
+  role: string | undefined,
+  clinicName: string | null | undefined,
+  path: string
+): boolean {
+  return (
+    role === 'RECEPTIONIST' &&
+    isGoodNewsClinicName(clinicName) &&
+    (path === '/prescriptions' || path.startsWith('/prescriptions/'))
+  )
+}

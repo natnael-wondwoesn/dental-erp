@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { useTenantAccess } from '@/components/saas/tenant-access'
 import { requiredAge, requiredGender } from '@/lib/hms/registration'
 import { useBtfanaClinic } from '@/hooks/use-btfana-clinic'
+import { useClinicMatch } from '@/hooks/use-clinic-match'
+import { isGoodNewsClinicName } from '@/lib/clinic-flags'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
@@ -41,6 +43,9 @@ export default function NewPatientPage() {
   const ageRequired = useTenantAccess()?.modules.includes('hms' as never) === true
   // btFana registers only the essentials (no birth date, blood group, email, emergency contact...).
   const slim = isBtfana === true
+  // Good News registers without alternate phone, email, region and postal code.
+  const goodNews = useClinicMatch(isGoodNewsClinicName)
+  const lean = goodNews === true
 
   const [form, setForm] = useState({
     firstName: '',
@@ -165,7 +170,7 @@ export default function NewPatientPage() {
         </div>
       </div>
 
-      {isBtfana === null ? (
+      {isBtfana === null || goodNews === null ? (
         <div className="h-64" />
       ) : (
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -275,7 +280,7 @@ export default function NewPatientPage() {
                   required
                 />
               </div>
-              {!slim && (
+              {!slim && !lean && (
                 <div className="space-y-2">
                   <Label htmlFor="alternatePhone">Alternate Phone</Label>
                   <Input
@@ -286,7 +291,7 @@ export default function NewPatientPage() {
                   />
                 </div>
               )}
-              {!slim && (
+              {!slim && !lean && (
                 <div className="space-y-2">
                   <Label htmlFor="email">Email</Label>
                   <Input
@@ -319,7 +324,7 @@ export default function NewPatientPage() {
                   />
                 </div>
               )}
-              {!slim && (
+              {!slim && !lean && (
                 <div className="space-y-2">
                   <Label htmlFor="state">Region</Label>
                   <Input
@@ -330,7 +335,7 @@ export default function NewPatientPage() {
                   />
                 </div>
               )}
-              {!slim && (
+              {!slim && !lean && (
                 <div className="space-y-2">
                   <Label htmlFor="pincode">Postal Code</Label>
                   <Input
@@ -345,53 +350,55 @@ export default function NewPatientPage() {
           </Card>
 
           {/* Additional Details */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Additional Details</CardTitle>
-              <CardDescription>ID, occupation, and referral information</CardDescription>
-            </CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="aadharNumber">National ID</Label>
-                <Input
-                  id="aadharNumber"
-                  value={form.aadharNumber}
-                  onChange={(e) => updateField('aadharNumber', e.target.value)}
-                  placeholder="Enter national ID"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="occupation">Occupation</Label>
-                <Input
-                  id="occupation"
-                  value={form.occupation}
-                  onChange={(e) => updateField('occupation', e.target.value)}
-                  placeholder="Enter occupation"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="referredBy">Referred By</Label>
-                <Input
-                  id="referredBy"
-                  value={form.referredBy}
-                  onChange={(e) => updateField('referredBy', e.target.value)}
-                  placeholder="Referral source"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="referralCode">Referral Code</Label>
-                <Input
-                  id="referralCode"
-                  value={form.referralCode}
-                  onChange={(e) => updateField('referralCode', e.target.value)}
-                  placeholder="e.g. REF-A3B2K9"
-                />
-              </div>
-            </CardContent>
-          </Card>
+          {!lean && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Additional Details</CardTitle>
+                <CardDescription>ID, occupation, and referral information</CardDescription>
+              </CardHeader>
+              <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="aadharNumber">National ID</Label>
+                  <Input
+                    id="aadharNumber"
+                    value={form.aadharNumber}
+                    onChange={(e) => updateField('aadharNumber', e.target.value)}
+                    placeholder="Enter national ID"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="occupation">Occupation</Label>
+                  <Input
+                    id="occupation"
+                    value={form.occupation}
+                    onChange={(e) => updateField('occupation', e.target.value)}
+                    placeholder="Enter occupation"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="referredBy">Referred By</Label>
+                  <Input
+                    id="referredBy"
+                    value={form.referredBy}
+                    onChange={(e) => updateField('referredBy', e.target.value)}
+                    placeholder="Referral source"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="referralCode">Referral Code</Label>
+                  <Input
+                    id="referralCode"
+                    value={form.referralCode}
+                    onChange={(e) => updateField('referralCode', e.target.value)}
+                    placeholder="e.g. REF-A3B2K9"
+                  />
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Emergency Contact */}
-          {!slim && (
+          {!slim && !lean && (
             <Card>
               <CardHeader>
                 <CardTitle>Emergency Contact</CardTitle>

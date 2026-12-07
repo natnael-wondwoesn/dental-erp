@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { DashboardShell } from '@/components/layout/dashboard-shell'
 import { isPathAllowedForRole } from '@/config/nav'
+import { isGoodNewsReceptionPath } from '@/lib/clinic-flags'
 import { AuthenticatedUser, getCurrentUser } from '@/lib/api-client'
 import {
   TenantAccessProvider,
@@ -30,7 +31,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       } else if (
         !user.isPlatformOwner &&
         !user.isPlatformControlPlane &&
-        !isPathAllowedForRole(user.roles[0] || '', pathname)
+        !isPathAllowedForRole(user.roles[0] || '', pathname) &&
+        !isGoodNewsReceptionPath(user.roles[0], user.clinicName, pathname)
       ) {
         router.replace('/dashboard')
       } else if (!user.saas && user.roles.includes('DOCTOR') && pathname === '/dashboard') {
