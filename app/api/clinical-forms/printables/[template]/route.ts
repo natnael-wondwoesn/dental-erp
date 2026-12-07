@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 
 import { requireAuthAndRole } from '@/lib/api-helpers'
+import { isGoodNewsReception } from '@/lib/clinic-access'
 import {
   CLINIC_PRINTABLES,
   isClinicPrintableKey,
@@ -15,9 +16,11 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ template: string }> }
 ) {
-  const { error, hospitalId } = await requireAuthAndRole(['ADMIN', 'DOCTOR', 'RECEPTIONIST'])
+  const { error, hospitalId, user } = await requireAuthAndRole(['ADMIN', 'DOCTOR', 'RECEPTIONIST'])
   if (error || !hospitalId)
     return error || NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (await isGoodNewsReception(user?.role, hospitalId))
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const { template } = await params
   if (!isClinicPrintableKey(template))

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 
 import { requireAuthAndRole } from '@/lib/api-helpers'
+import { receptionMayPrepareForms } from '@/lib/clinic-access'
 import { MEDICAL_CERTIFICATE_TEMPLATE_NAME } from '@/lib/clinical-forms/medical-certificate'
 import { prisma } from '@/lib/prisma'
 
@@ -74,9 +75,11 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const { error, hospitalId, user } = await requireAuthAndRole(['ADMIN', 'DOCTOR'])
+  const { error, hospitalId, user } = await requireAuthAndRole(['ADMIN', 'DOCTOR', 'RECEPTIONIST'])
   if (error || !hospitalId || !user)
     return error || NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!(await receptionMayPrepareForms(user.role, hospitalId)))
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   try {
     const input = certificateSchema.parse(await request.json())

@@ -14,6 +14,8 @@ import {
 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { getCurrentUser } from '@/lib/api-client'
+import { isGoodNewsClinicName } from '@/lib/clinic-flags'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
 const formTypes = [
@@ -68,6 +70,8 @@ const formTypes = [
 export default function ClinicalFormsPage() {
   const [showBerhanuGuides, setShowBerhanuGuides] = useState(false)
   const [showMegenagnaForms, setShowMegenagnaForms] = useState(false)
+  // Good News reception sees only the medical certificate and prescription forms.
+  const [onlyCertificateAndPrescription, setOnlyCertificateAndPrescription] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -78,6 +82,12 @@ export default function ClinicalFormsPage() {
         const clinicName = profile?.name || ''
         setShowBerhanuGuides(/berhanu.*belta/i.test(clinicName))
         setShowMegenagnaForms(/megenagna/i.test(clinicName))
+        return getCurrentUser().then((user) => {
+          if (active)
+            setOnlyCertificateAndPrescription(
+              user?.roles[0] === 'RECEPTIONIST' && isGoodNewsClinicName(clinicName)
+            )
+        })
       })
       .catch(() => undefined)
     return () => {
@@ -168,27 +178,38 @@ export default function ClinicalFormsPage() {
             </CardContent>
           </Card>
         )}
-        {formTypes.map((item) => {
-          const Icon = item.icon
-          return (
-            <Card key={item.title} className="overflow-hidden border-border/70 shadow-sm">
-              <CardHeader>
-                <div className={`mb-4 grid h-12 w-12 place-items-center rounded-2xl ${item.tone}`}>
-                  <Icon className="h-6 w-6" />
-                </div>
-                <CardTitle>{item.title}</CardTitle>
-                <CardDescription className="min-h-12 leading-6">{item.description}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button asChild variant="outline" className="w-full">
-                  <Link href={item.href} target={item.printable ? '_blank' : undefined}>
-                    {item.action}
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
+        {formTypes
+          .filter(
+            (item) =>
+              !onlyCertificateAndPrescription ||
+              item.title === 'Medical certificates' ||
+              item.title === 'Prescription paper'
           )
-        })}
+          .map((item) => {
+            const Icon = item.icon
+            return (
+              <Card key={item.title} className="overflow-hidden border-border/70 shadow-sm">
+                <CardHeader>
+                  <div
+                    className={`mb-4 grid h-12 w-12 place-items-center rounded-2xl ${item.tone}`}
+                  >
+                    <Icon className="h-6 w-6" />
+                  </div>
+                  <CardTitle>{item.title}</CardTitle>
+                  <CardDescription className="min-h-12 leading-6">
+                    {item.description}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Button asChild variant="outline" className="w-full">
+                    <Link href={item.href} target={item.printable ? '_blank' : undefined}>
+                      {item.action}
+                    </Link>
+                  </Button>
+                </CardContent>
+              </Card>
+            )
+          })}
       </div>
 
       <Card className="border-dashed bg-muted/30">

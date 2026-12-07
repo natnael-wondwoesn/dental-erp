@@ -350,53 +350,55 @@ export default function NewPatientPage() {
           </Card>
 
           {/* Additional Details */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Additional Details</CardTitle>
-              <CardDescription>ID, occupation, and referral information</CardDescription>
-            </CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="aadharNumber">National ID</Label>
-                <Input
-                  id="aadharNumber"
-                  value={form.aadharNumber}
-                  onChange={(e) => updateField('aadharNumber', e.target.value)}
-                  placeholder="Enter national ID"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="occupation">Occupation</Label>
-                <Input
-                  id="occupation"
-                  value={form.occupation}
-                  onChange={(e) => updateField('occupation', e.target.value)}
-                  placeholder="Enter occupation"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="referredBy">Referred By</Label>
-                <Input
-                  id="referredBy"
-                  value={form.referredBy}
-                  onChange={(e) => updateField('referredBy', e.target.value)}
-                  placeholder="Referral source"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="referralCode">Referral Code</Label>
-                <Input
-                  id="referralCode"
-                  value={form.referralCode}
-                  onChange={(e) => updateField('referralCode', e.target.value)}
-                  placeholder="e.g. REF-A3B2K9"
-                />
-              </div>
-            </CardContent>
-          </Card>
+          {!lean && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Additional Details</CardTitle>
+                <CardDescription>ID, occupation, and referral information</CardDescription>
+              </CardHeader>
+              <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="aadharNumber">National ID</Label>
+                  <Input
+                    id="aadharNumber"
+                    value={form.aadharNumber}
+                    onChange={(e) => updateField('aadharNumber', e.target.value)}
+                    placeholder="Enter national ID"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="occupation">Occupation</Label>
+                  <Input
+                    id="occupation"
+                    value={form.occupation}
+                    onChange={(e) => updateField('occupation', e.target.value)}
+                    placeholder="Enter occupation"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="referredBy">Referred By</Label>
+                  <Input
+                    id="referredBy"
+                    value={form.referredBy}
+                    onChange={(e) => updateField('referredBy', e.target.value)}
+                    placeholder="Referral source"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="referralCode">Referral Code</Label>
+                  <Input
+                    id="referralCode"
+                    value={form.referralCode}
+                    onChange={(e) => updateField('referralCode', e.target.value)}
+                    placeholder="e.g. REF-A3B2K9"
+                  />
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Emergency Contact */}
-          {!slim && (
+          {!slim && !lean && (
             <Card>
               <CardHeader>
                 <CardTitle>Emergency Contact</CardTitle>

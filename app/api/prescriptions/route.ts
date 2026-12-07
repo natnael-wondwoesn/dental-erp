@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuthAndRole } from '@/lib/api-helpers'
+import { receptionMayPrepareForms } from '@/lib/clinic-access'
 import { prisma } from '@/lib/prisma'
 import { MAX_PRESCRIPTION_MEDICATIONS } from '@/lib/clinical-forms/constants'
 
@@ -81,9 +82,16 @@ export async function GET(request: NextRequest) {
 
 // POST — create prescription
 export async function POST(request: NextRequest) {
-  const { error, hospitalId, session } = await requireAuthAndRole(['ADMIN', 'DOCTOR'])
+  const { error, hospitalId, session, user } = await requireAuthAndRole([
+    'ADMIN',
+    'DOCTOR',
+    'RECEPTIONIST',
+  ])
   if (error || !hospitalId) {
     return error || NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+  if (!(await receptionMayPrepareForms(user?.role, hospitalId))) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 
   try {
