@@ -7,3 +7,8 @@ export function isBtfanaClinicName(name: string | null | undefined): boolean {
 export function isGoldenClinicName(name: string | null | undefined): boolean {
   return /golden/i.test(name ?? '')
 }
+
+/** Good News-only registration form (no alternate phone, email, region, postal code), by clinic name. */
+export function isGoodNewsClinicName(name: string | null | undefined): boolean {
+  return /good\s*news/i.test(name ?? '')
+}

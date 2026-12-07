@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { useTenantAccess } from '@/components/saas/tenant-access'
 import { requiredAge, requiredGender } from '@/lib/hms/registration'
 import { useBtfanaClinic } from '@/hooks/use-btfana-clinic'
+import { useClinicMatch } from '@/hooks/use-clinic-match'
+import { isGoodNewsClinicName } from '@/lib/clinic-flags'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
@@ -41,6 +43,9 @@ export default function NewPatientPage() {
   const ageRequired = useTenantAccess()?.modules.includes('hms' as never) === true
   // btFana registers only the essentials (no birth date, blood group, email, emergency contact...).
   const slim = isBtfana === true
+  // Good News registers without alternate phone, email, region and postal code.
+  const goodNews = useClinicMatch(isGoodNewsClinicName)
+  const lean = goodNews === true
 
   const [form, setForm] = useState({
     firstName: '',
@@ -165,7 +170,7 @@ export default function NewPatientPage() {
         </div>
       </div>
 
-      {isBtfana === null ? (
+      {isBtfana === null || goodNews === null ? (
         <div className="h-64" />
       ) : (
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -275,7 +280,7 @@ export default function NewPatientPage() {
                   required
                 />
               </div>
-              {!slim && (
+              {!slim && !lean && (
                 <div className="space-y-2">
                   <Label htmlFor="alternatePhone">Alternate Phone</Label>
                   <Input
@@ -286,7 +291,7 @@ export default function NewPatientPage() {
                   />
                 </div>
               )}
-              {!slim && (
+              {!slim && !lean && (
                 <div className="space-y-2">
                   <Label htmlFor="email">Email</Label>
                   <Input
@@ -319,7 +324,7 @@ export default function NewPatientPage() {
                   />
                 </div>
               )}
-              {!slim && (
+              {!slim && !lean && (
                 <div className="space-y-2">
                   <Label htmlFor="state">Region</Label>
                   <Input
@@ -330,7 +335,7 @@ export default function NewPatientPage() {
                   />
                 </div>
               )}
-              {!slim && (
+              {!slim && !lean && (
                 <div className="space-y-2">
                   <Label htmlFor="pincode">Postal Code</Label>
                   <Input
