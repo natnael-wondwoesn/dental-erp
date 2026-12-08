@@ -9,6 +9,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from app.commercial_access import (
     MODULE_DEPENDENCIES,
     PHYSIO_MODULE_DEPENDENCIES,
+    RENTAL_MODULE_DEPENDENCIES,
     AccessAction,
     AccessState,
     HostedStatus,
@@ -320,4 +321,32 @@ def test_physio_hosted_policy_gates_physio_modules():
     assert policy.decide(module="treatment_plans", action=AccessAction.WRITE).allowed
     assert (
         policy.decide(module="billing", action=AccessAction.WRITE).code == "MODULE_NOT_ENABLED"
+    )
+
+
+# --- Rental product (rental-erp) -----------------------------------------------
+
+RENTAL = "rental-erp"
+
+
+def test_rental_catalog_matches_canonical_policy():
+    catalog = json.loads(
+        (Path(__file__).parents[2] / "config/saas-modules.rental.json").read_text()
+    )
+    assert catalog == {str(key): sorted(value) for key, value in RENTAL_MODULE_DEPENDENCIES.items()}
+
+
+def test_rental_grants_validate_against_their_own_catalog():
+    assert validate_modules({"core", "properties", "renters", "leases"}, product_key=RENTAL)
+    with pytest.raises(ValueError, match="requires explicit grants"):
+        validate_modules({"core", "payments"}, product_key=RENTAL)
+    with pytest.raises(ValueError, match="Unknown modules"):
+        validate_modules({"core", "patients"}, product_key=RENTAL)
+    with pytest.raises(ValueError, match="Unknown modules"):
+        validate_modules({"core", "leases"}, product_key=PHYSIO)
+
+
+def test_rental_complete_catalog_is_grantable():
+    assert validate_modules(RENTAL_MODULE_DEPENDENCIES.keys(), product_key=RENTAL) == frozenset(
+        RENTAL_MODULE_DEPENDENCIES
     )

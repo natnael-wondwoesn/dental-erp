@@ -38,4 +38,20 @@ describe('owner-console product catalogs', () => {
     expect(() => validateModulesFor('clinic-cms', ['patients'])).toThrow('Core module is required')
     expect(catalogFor('clinic-cms').core).toEqual([])
   })
+
+  it('serves the rental product its own catalog', () => {
+    expect(moduleIdsFor('rental-erp')).toEqual(
+      expect.arrayContaining([
+        'properties',
+        'renters',
+        'leases',
+        'payments',
+        'notifications',
+        'tasks',
+      ])
+    )
+    expect(moduleIdsFor('rental-erp')).not.toContain('patients')
+    expect(() => validateModulesFor('rental-erp', ['core', 'payments'])).toThrow('leases')
+    expect(validateModulesFor('rental-erp', starterFor('rental-erp'))).toContain('leases')
+  })
 })
