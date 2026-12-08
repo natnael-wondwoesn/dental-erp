@@ -3,6 +3,7 @@ import {
   isBtfanaClinicName,
   isGoodNewsClinicName,
   isGoodNewsReceptionPath,
+  isMelodyClinicName,
 } from '@/lib/clinic-flags'
 
 describe('isBtfanaClinicName', () => {
@@ -30,5 +31,13 @@ describe('isGoodNewsReceptionPath', () => {
       isGoodNewsReceptionPath('RECEPTIONIST', 'Golden Speciality Dental Clinic', '/prescriptions')
     ).toBe(false)
     expect(isGoodNewsReceptionPath('DOCTOR', name, '/prescriptions')).toBe(false)
+  })
+})
+
+describe('isMelodyClinicName', () => {
+  it('matches only Melody', () => {
+    expect(isMelodyClinicName('Melody Special Dental Clinic')).toBe(true)
+    expect(isMelodyClinicName('Good News Dental Clinic')).toBe(false)
+    expect(isMelodyClinicName(undefined)).toBe(false)
   })
 })

@@ -1,5 +1,7 @@
 import type { MedicalCertificateClinic } from './medical-certificate'
 import { resolveClinicName } from '@/lib/branding'
+import { isMelodyClinicName } from '@/lib/clinic-flags'
+import { renderMelodyPrescriptionHtml } from './melody-forms'
 
 export interface PrescriptionPaperData {
   prescriptionNo: string
@@ -61,6 +63,7 @@ export function renderPrescriptionPaperHtml(
   data: PrescriptionPaperData,
   clinic: MedicalCertificateClinic
 ): string {
+  if (isMelodyClinicName(clinic.name)) return renderMelodyPrescriptionHtml(data, clinic)
   const clinicName = resolveClinicName(clinic.name)
   const date = new Date(data.createdAt).toLocaleDateString('en-GB')
   const rows = Array.from({ length: Math.max(8, data.medications.length) }, (_, index) => {

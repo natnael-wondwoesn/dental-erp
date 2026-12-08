@@ -25,3 +25,8 @@ export function isGoodNewsReceptionPath(
     (path === '/prescriptions' || path.startsWith('/prescriptions/'))
   )
 }
+
+/** Melody-only printable forms (medical certificate, prescription paper), by clinic name. */
+export function isMelodyClinicName(name: string | null | undefined): boolean {
+  return /melody/i.test(name ?? '')
+}
