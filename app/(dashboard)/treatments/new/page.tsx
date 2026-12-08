@@ -21,7 +21,7 @@ import { ArrowLeft, Search, User, Stethoscope, Save, AlertCircle, Plus, Minus } 
 import { DentalChart } from '@/components/treatments/dental-chart'
 import { AbiyExamCardForm } from '@/components/treatments/abiy-exam-card'
 import { EMPTY_ABIY_EXAM_CARD, isAbiyClinic, type AbiyExamCard } from '@/lib/abiy-exam-card'
-import { isGoldenClinicName } from '@/lib/clinic-flags'
+import { isGoldenClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
 import { procedureCategoryConfig, formatCurrency } from '@/lib/treatment-utils'
 import { VoiceInput } from '@/components/clinical/voice-input'
 import { HandwritingPad } from '@/components/clinical/handwriting-pad'
@@ -86,6 +86,8 @@ export default function NewTreatmentPage() {
   // D/R Abiy follows its paper Examination Card instead of the generic clinical notes.
   const [useExamCard, setUseExamCard] = useState(false)
   const [isGoldenClinic, setIsGoldenClinic] = useState<boolean | null>(null)
+  // Melody uses the Abiy Examination Card, with the dental chart after it.
+  const [isMelodyClinic, setIsMelodyClinic] = useState(false)
   const [examCard, setExamCard] = useState<AbiyExamCard>(() => ({
     ...EMPTY_ABIY_EXAM_CARD,
     date: new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Addis_Ababa' }),
@@ -95,7 +97,9 @@ export default function NewTreatmentPage() {
     fetch('/api/tenant-branding', { cache: 'no-store' })
       .then((r) => r.json())
       .then((profile) => {
-        setUseExamCard(isAbiyClinic(window.location.hostname, profile?.name || ''))
+        const melody = isMelodyClinicName(profile?.name)
+        setIsMelodyClinic(melody)
+        setUseExamCard(melody || isAbiyClinic(window.location.hostname, profile?.name || ''))
         setIsGoldenClinic(isGoldenClinicName(profile?.name))
       })
       .catch(() => setIsGoldenClinic(false))
@@ -406,7 +410,7 @@ export default function NewTreatmentPage() {
       </Card>
     </>
   )
-  const dentalChart = selectedPatient && !useExamCard && (
+  const dentalChart = selectedPatient && (!useExamCard || isMelodyClinic) && (
     <DentalChart
       patientId={selectedPatient.id}
       selectedTeeth={formData.toothNumbers}
@@ -518,7 +522,7 @@ export default function NewTreatmentPage() {
         {!useExamCard && treatmentDetailsCard}
 
         {/* Dental Chart */}
-        {isGoldenClinic === false && dentalChart}
+        {isGoldenClinic === false && !isMelodyClinic && dentalChart}
 
         {useExamCard ? (
           <>
@@ -527,6 +531,7 @@ export default function NewTreatmentPage() {
                 <AbiyExamCardForm value={examCard} onChange={setExamCard} />
               </CardContent>
             </Card>
+            {isMelodyClinic && dentalChart}
             {treatmentDetailsCard}
           </>
         ) : (
