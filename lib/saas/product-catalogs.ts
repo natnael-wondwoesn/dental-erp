@@ -5,8 +5,9 @@
 // backend/app/commercial_access.py (asserted by test_commercial_access.py).
 import dentalCatalog from '@/config/saas-modules.json'
 import physioCatalog from '@/config/saas-modules.physio.json'
+import rentalCatalog from '@/config/saas-modules.rental.json'
 
-export type ProductKey = 'dental-erp' | 'clinic-cms'
+export type ProductKey = 'dental-erp' | 'clinic-cms' | 'rental-erp'
 export const DEFAULT_PRODUCT: ProductKey = 'dental-erp'
 
 type Graph = Record<string, string[]>
@@ -14,6 +15,7 @@ type Graph = Record<string, string[]>
 const CATALOGS: Record<string, Graph> = {
   'dental-erp': dentalCatalog as Graph,
   'clinic-cms': physioCatalog as Graph,
+  'rental-erp': rentalCatalog as Graph,
 }
 
 export const PRODUCTS: { key: ProductKey; label: string; starter: string[] }[] = [
@@ -26,6 +28,11 @@ export const PRODUCTS: { key: ProductKey; label: string; starter: string[] }[] =
     key: 'clinic-cms',
     label: 'Physiotherapy (Union Physio)',
     starter: ['core', 'patients', 'appointments', 'assessments', 'treatment_plans'],
+  },
+  {
+    key: 'rental-erp',
+    label: 'Rental ERP (Real estate)',
+    starter: ['core', 'properties', 'renters', 'leases'],
   },
 ]
 

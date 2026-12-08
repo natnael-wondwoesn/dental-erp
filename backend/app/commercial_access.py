@@ -98,6 +98,22 @@ PHYSIO_MODULE_DEPENDENCIES: Mapping[str, frozenset[str]] = MappingProxyType(
 )
 
 
+# Rental product (rental-erp): tenants, leases, rent schedules, reminders, tasks.
+# Mirrors config/saas-modules.rental.json; parity is asserted in test_commercial_access.py.
+RENTAL_MODULE_DEPENDENCIES: Mapping[str, frozenset[str]] = MappingProxyType(
+    {
+        "core": frozenset(),
+        "properties": frozenset({"core"}),
+        "renters": frozenset({"core"}),
+        "leases": frozenset({"properties", "renters"}),
+        "payments": frozenset({"leases"}),
+        "notifications": frozenset({"payments"}),
+        "tasks": frozenset({"core"}),
+        "reports": frozenset({"payments"}),
+    }
+)
+
+
 # Per-product module catalogs. The provisioning plane (PlatformProduct) and the
 # commercial plane both key products by this string. Unknown products fall back
 # to the dental catalog so existing single-product callers are unaffected.
@@ -105,6 +121,7 @@ PRODUCT_CATALOGS: Mapping[str, Mapping[str, frozenset[str]]] = MappingProxyType(
     {
         DEFAULT_PRODUCT_KEY: MappingProxyType(_as_str_graph(MODULE_DEPENDENCIES)),
         "clinic-cms": PHYSIO_MODULE_DEPENDENCIES,
+        "rental-erp": RENTAL_MODULE_DEPENDENCIES,
     }
 )
 
