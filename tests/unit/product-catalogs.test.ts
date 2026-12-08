@@ -51,7 +51,7 @@ describe('owner-console product catalogs', () => {
       ])
     )
     expect(moduleIdsFor('rental-erp')).not.toContain('patients')
-    expect(() => validateModulesFor('rental-erp', ['core', 'payments'])).toThrow('leases')
+    expect(() => validateModulesFor('rental-erp', ['core', 'payments'])).toThrow('renters')
     expect(validateModulesFor('rental-erp', starterFor('rental-erp'))).toContain('leases')
   })
 })
