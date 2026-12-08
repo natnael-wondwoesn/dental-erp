@@ -10,5 +10,5 @@
   "calendar": ["core"],
   "documents": ["core"],
   "reports": ["core"],
-  "reminders": ["payments", "notifications"]
+  "reminders": ["notifications", "payments"]
 }
