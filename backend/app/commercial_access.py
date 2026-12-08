@@ -98,18 +98,25 @@ PHYSIO_MODULE_DEPENDENCIES: Mapping[str, frozenset[str]] = MappingProxyType(
 )
 
 
-# Rental product (rental-erp): tenants, leases, rent schedules, reminders, tasks.
-# Mirrors config/saas-modules.rental.json; parity is asserted in test_commercial_access.py.
+# Rental product (rental-erp): tenants, agreements, payments, shared tasks, complaints,
+# calendar, in-app notifications, documents, reports. Mirrors config/saas-modules.rental.json
+# (parity asserted in test_commercial_access.py) and the app's own catalog. "leases" is the
+# Agreements module; its id predates the wider scope and stays stable so existing grants
+# remain valid. "reminders" is the optional extra that messages tenants themselves.
 RENTAL_MODULE_DEPENDENCIES: Mapping[str, frozenset[str]] = MappingProxyType(
     {
         "core": frozenset(),
         "properties": frozenset({"core"}),
         "renters": frozenset({"core"}),
-        "leases": frozenset({"properties", "renters"}),
-        "payments": frozenset({"leases"}),
-        "notifications": frozenset({"payments"}),
+        "leases": frozenset({"renters"}),
+        "payments": frozenset({"renters"}),
+        "notifications": frozenset({"core"}),
         "tasks": frozenset({"core"}),
-        "reports": frozenset({"payments"}),
+        "complaints": frozenset({"core"}),
+        "calendar": frozenset({"core"}),
+        "documents": frozenset({"core"}),
+        "reports": frozenset({"core"}),
+        "reminders": frozenset({"payments", "notifications"}),
     }
 )
 

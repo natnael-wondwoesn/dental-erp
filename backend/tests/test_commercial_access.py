@@ -337,13 +337,21 @@ def test_rental_catalog_matches_canonical_policy():
 
 
 def test_rental_grants_validate_against_their_own_catalog():
-    assert validate_modules({"core", "properties", "renters", "leases"}, product_key=RENTAL)
+    assert validate_modules({"core", "renters", "leases", "payments", "tasks"}, product_key=RENTAL)
     with pytest.raises(ValueError, match="requires explicit grants"):
         validate_modules({"core", "payments"}, product_key=RENTAL)
+    with pytest.raises(ValueError, match="requires explicit grants"):
+        validate_modules({"core", "renters", "reminders"}, product_key=RENTAL)
     with pytest.raises(ValueError, match="Unknown modules"):
         validate_modules({"core", "patients"}, product_key=RENTAL)
     with pytest.raises(ValueError, match="Unknown modules"):
         validate_modules({"core", "leases"}, product_key=PHYSIO)
+
+
+def test_rental_first_release_grants_stay_valid():
+    # The first rental release granted this exact set to a live tenant; it must never break.
+    first_release = {"core", "leases", "notifications", "payments", "properties", "renters", "reports", "tasks"}
+    assert validate_modules(first_release, product_key=RENTAL) == frozenset(first_release)
 
 
 def test_rental_complete_catalog_is_grantable():

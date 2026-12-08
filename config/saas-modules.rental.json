@@ -2,9 +2,13 @@
   "core": [],
   "properties": ["core"],
   "renters": ["core"],
-  "leases": ["properties", "renters"],
-  "payments": ["leases"],
-  "notifications": ["payments"],
+  "leases": ["renters"],
+  "payments": ["renters"],
+  "notifications": ["core"],
   "tasks": ["core"],
-  "reports": ["payments"]
+  "complaints": ["core"],
+  "calendar": ["core"],
+  "documents": ["core"],
+  "reports": ["core"],
+  "reminders": ["payments", "notifications"]
 }

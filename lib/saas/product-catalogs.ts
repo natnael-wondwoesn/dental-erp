@@ -32,7 +32,7 @@ export const PRODUCTS: { key: ProductKey; label: string; starter: string[] }[] =
   {
     key: 'rental-erp',
     label: 'Rental ERP (Real estate)',
-    starter: ['core', 'properties', 'renters', 'leases'],
+    starter: ['core', 'renters', 'leases', 'payments', 'tasks'],
   },
 ]
 
