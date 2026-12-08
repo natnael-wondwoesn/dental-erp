@@ -218,4 +218,45 @@ describe('clinical document renderers', () => {
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
     expect(html).toContain('Pain &amp; swelling')
   })
+
+  it('prints Melody certificate and prescription on its own layout, and no other clinic does', () => {
+    const melody = {
+      ...clinic,
+      name: 'Melody Special Dental Clinic',
+      phone: '+251922007800',
+      address: '4 Kilo',
+    }
+    const certificate = {
+      certificateNo: 'MC-1',
+      patientId: 'p1',
+      patientFullName: 'Abebe Kebede',
+      cardNo: 'PAT1',
+      examinedAt: '2026-12-08',
+      dentalDiagnosis: 'Pulpitis',
+      recommendation: 'Root canal',
+      leaveFrom: '2026-12-08',
+      leaveTo: '2026-12-09',
+      physicianName: 'Dr Selam',
+    }
+    const rx = {
+      prescriptionNo: 'RX1',
+      createdAt: '2026-12-08T08:00:00.000Z',
+      patient: { fullName: 'Abebe Kebede', patientId: 'PAT1' },
+      medications: [
+        { name: 'Amoxicillin', dosage: '500 mg', frequency: 'TID', duration: '5 days' },
+      ],
+      prescriber: { name: 'Dr Selam' },
+    }
+    const cert = renderMedicalCertificateHtml(certificate, melody)
+    expect(cert).toContain('/assets/melody-logo-bw.png')
+    expect(cert).toContain('MEDICAL CERTIFICATE')
+    expect(cert).toContain('Pulpitis')
+    expect(cert).toContain('Root canal')
+    const paper = renderPrescriptionPaperHtml(rx, melody)
+    expect(paper).toContain('/assets/melody-logo-bw.png')
+    expect(paper).toContain('Total price')
+    expect(paper).toContain('Amoxicillin')
+    expect(renderMedicalCertificateHtml(certificate, clinic)).not.toContain('melody-logo')
+    expect(renderPrescriptionPaperHtml(rx, clinic)).not.toContain('melody-logo')
+  })
 })

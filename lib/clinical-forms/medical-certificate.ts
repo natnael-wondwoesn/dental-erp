@@ -1,4 +1,6 @@
 import { resolveClinicName } from '@/lib/branding'
+import { isMelodyClinicName } from '@/lib/clinic-flags'
+import { renderMelodyCertificateHtml } from './melody-forms'
 
 export const MEDICAL_CERTIFICATE_TEMPLATE_NAME = 'Medical Certificate'
 
@@ -57,6 +59,7 @@ export function renderMedicalCertificateHtml(
   data: MedicalCertificateData,
   clinic: MedicalCertificateClinic
 ): string {
+  if (isMelodyClinicName(clinic.name)) return renderMelodyCertificateHtml(data, clinic)
   const clinicName = resolveClinicName(clinic.name)
   const phones = [clinic.phone, clinic.alternatePhone].filter(Boolean).join(' / ')
   const findings = [data.dentalDiagnosis, data.medicalDiagnosis].filter(Boolean).join(' — ')
