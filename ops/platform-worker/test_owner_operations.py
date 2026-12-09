@@ -82,4 +82,13 @@ class OwnerOperationTests(unittest.TestCase):
         job['installation']['productKey']='clinic-cms'
         with self.assertRaises(ops.OwnerOperationError):ops.validate(job)
 
+    def test_physio_password_reset_allowed_but_delete_is_dental_only(self):
+        self.target['productKey']='clinic-cms'
+        Path(ops.REGISTRY).write_text(json.dumps({'install-a':self.target}))
+        def physio(action,**fields):
+            job=self.job(action,**fields);job['installation']['productKey']='clinic-cms';return job
+        ok=ops.validate(physio('USER_RESET_PASSWORD',userId='user-1',reason='Forgotten password',encryptedPassword='x'*200))
+        self.assertEqual(ok['action'],'USER_RESET_PASSWORD')
+        with self.assertRaises(ops.OwnerOperationError):ops.validate(physio('USER_DELETE',userId='user-1',reason='Remove account'))
+
 if __name__=='__main__':unittest.main()

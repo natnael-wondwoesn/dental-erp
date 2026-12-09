@@ -60,6 +60,28 @@ export function InstallationControls({
   const endpoint = `/api/platform/installations/${installation.id}/operations`
   const initialized = useRef(false)
 
+  const resetPasswordButton = (user: User) => (
+    <Button
+      size="sm"
+      variant="outline"
+      disabled={busy || database === false}
+      onClick={() => {
+        if (
+          window.confirm(
+            `Reset the password for ${user.phone || user.email}? Their current password stops working. You will get a new temporary password to send them, and they will choose their own at first sign-in.`
+          )
+        )
+          void run({
+            action: 'USER_RESET_PASSWORD',
+            userId: user.id,
+            reason: reason.trim().length >= 3 ? reason : 'Password reset by owner',
+          })
+      }}
+    >
+      Reset password
+    </Button>
+  )
+
   async function run(input: Record<string, unknown>) {
     setBusy(true)
     setMessage('Operation queued…')
@@ -294,6 +316,9 @@ export function InstallationControls({
                   {user.isActive ? 'Disable user' : 'Enable user'}
                 </Button>
               </div>
+              {installation.productKey !== 'dental-erp' && (
+                <div className="flex flex-wrap gap-2 items-center">{resetPasswordButton(user)}</div>
+              )}
               {installation.productKey === 'dental-erp' && (
                 <div className="flex flex-wrap gap-2 items-center">
                   <input
@@ -347,25 +372,7 @@ export function InstallationControls({
                   >
                     Save name / email
                   </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={busy || database === false}
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          `Reset the password for ${user.phone || user.email}? Their current password stops working. You will get a new temporary password to send them, and they will choose their own at first sign-in.`
-                        )
-                      )
-                        void run({
-                          action: 'USER_RESET_PASSWORD',
-                          userId: user.id,
-                          reason: reason.trim().length >= 3 ? reason : 'Password reset by owner',
-                        })
-                    }}
-                  >
-                    Reset password
-                  </Button>
+                  {resetPasswordButton(user)}
                   <Button
                     size="sm"
                     variant="destructive"
@@ -445,7 +452,11 @@ export function InstallationControls({
             <ol className="list-decimal pl-5 text-sm text-slate-700 space-y-1">
               <li>Send them the sign-in and temporary password (use the copy button below).</li>
               <li>They sign in at https://{installation.hostname}/login.</li>
-              <li>The system makes them choose their own password before they can continue.</li>
+              <li>
+                {installation.productKey === 'dental-erp'
+                  ? 'The system makes them choose their own password before they can continue.'
+                  : 'Ask them to change it after signing in; this product does not force a change.'}
+              </li>
             </ol>
             <div className="flex flex-wrap gap-2">
               <Button

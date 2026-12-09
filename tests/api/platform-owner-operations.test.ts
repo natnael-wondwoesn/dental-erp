@@ -263,6 +263,31 @@ describe('owner installation operations', () => {
       400
     )
   })
+  it('queues a physio password reset with a plain encrypted credential, not a bcrypt hash', async () => {
+    const { publicKey, privateKey } = generateKeyPairSync('rsa', {
+      modulusLength: 2048,
+      publicKeyEncoding: { type: 'spki', format: 'pem' },
+      privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+    })
+    process.env.PLATFORM_USER_PUBLIC_KEY_BASE64 = Buffer.from(publicKey).toString('base64')
+    mock.installation.mockResolvedValue({
+      id: 'install-a',
+      hostname: 'clinic.example.com',
+      product: { key: 'clinic-cms' },
+    })
+    const response = await POST(
+      request({ action: 'USER_RESET_PASSWORD', userId: 'user-1', reason: 'Forgot password' }),
+      context
+    )
+    const body = await response.json()
+    expect(response.status).toBe(202)
+    const stored = mock.create.mock.calls.at(-1)![0].data.request
+    const plain = privateDecrypt(
+      { key: privateKey, padding: constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' },
+      Buffer.from(stored.encryptedPassword, 'base64')
+    ).toString()
+    expect(plain).toBe(body.temporaryPassword)
+  })
   it('keeps new user actions off non Dental ERP products', async () => {
     mock.installation.mockResolvedValue({
       id: 'install-a',
