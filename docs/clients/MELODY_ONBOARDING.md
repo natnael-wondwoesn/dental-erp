@@ -3,7 +3,9 @@
 URL: https://melody.dental.clinic-cms.cc/login · slug `melody` · stack `/opt/clients/melody`
 Tenant (hospital): `cmxfs34df00019tr9iwwc8y0w` · Customer: `cmxfrva7n003ouu1ir1pg3lbt`
 Installation: `cmxfrvqpk003quu1izj1r4zni` · Provisioned on 0.1.76.
-All modules on, access until 2027-01-08 (30-day term, an assumption: no term was given), fee 0, hosted.
+Modules: core, patients, appointments, clinical, forms, billing, finance, staff, reports, inventory, hms
+(the clinic's requested list; applied immediately; finance is the reading of "Owner Dashboard & Analytics"),
+access until 2027-01-08 (30-day term, an assumption: no term was given), fee 0, hosted.
 Accounts `admin@melody.clinic` (ADMIN) and `reception@melody.clinic` (RECEPTIONIST, phone
 +251922007800). Temporary passwords are in the operator's private file, never in git; both accounts
 must change the password at first sign-in.
@@ -26,7 +28,7 @@ Dispenser's).
 
 - [x] `/api/ready` is 200; `SITE_ID=melody` in the running container
 - [x] Landing page shows the clinic name
-- [x] Registered on the control site with all modules
+- [x] Registered on the control site with the modules above
 - [x] `/owner/access`: database running; Load users lists both accounts
 - [x] Approved release, owner-targets entry and reminder timer in place on the VPS
 - [ ] Admin and reception sign in and change their passwords
