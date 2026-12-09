@@ -1,5 +1,6 @@
 'use client'
 
+import { isMelodyClinicName } from '@/lib/clinic-flags'
 import { use, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Loader2, Save } from 'lucide-react'
@@ -51,7 +52,9 @@ export default function EditTreatmentPage({ params }: { params: Promise<{ id: st
           const brand = await fetch('/api/tenant-branding', { cache: 'no-store' })
             .then((r) => r.json())
             .catch(() => null)
-          abiy = isAbiyClinic(window.location.hostname, brand?.name || '')
+          abiy =
+            isAbiyClinic(window.location.hostname, brand?.name || '') ||
+            isMelodyClinicName(brand?.name)
         }
         setUseExamCard(abiy)
         if (abiy) {

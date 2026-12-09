@@ -15,7 +15,7 @@ import {
 
 import { Button } from '@/components/ui/button'
 import { getCurrentUser } from '@/lib/api-client'
-import { isGoodNewsClinicName } from '@/lib/clinic-flags'
+import { isGoodNewsClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
 const formTypes = [
@@ -70,6 +70,8 @@ const formTypes = [
 export default function ClinicalFormsPage() {
   const [showBerhanuGuides, setShowBerhanuGuides] = useState(false)
   const [showMegenagnaForms, setShowMegenagnaForms] = useState(false)
+  // Melody does not use the laboratory order or cash sales attachment.
+  const [isMelody, setIsMelody] = useState(false)
   // Good News reception sees only the medical certificate and prescription forms.
   const [onlyCertificateAndPrescription, setOnlyCertificateAndPrescription] = useState(false)
 
@@ -82,6 +84,7 @@ export default function ClinicalFormsPage() {
         const clinicName = profile?.name || ''
         setShowBerhanuGuides(/berhanu.*belta/i.test(clinicName))
         setShowMegenagnaForms(/megenagna/i.test(clinicName))
+        setIsMelody(isMelodyClinicName(clinicName))
         return getCurrentUser().then((user) => {
           if (active)
             setOnlyCertificateAndPrescription(
@@ -181,9 +184,13 @@ export default function ClinicalFormsPage() {
         {formTypes
           .filter(
             (item) =>
-              !onlyCertificateAndPrescription ||
-              item.title === 'Medical certificates' ||
-              item.title === 'Prescription paper'
+              (!onlyCertificateAndPrescription ||
+                item.title === 'Medical certificates' ||
+                item.title === 'Prescription paper') &&
+              !(
+                isMelody &&
+                (item.title === 'Dental laboratory order' || item.title === 'Cash sales attachment')
+              )
           )
           .map((item) => {
             const Icon = item.icon

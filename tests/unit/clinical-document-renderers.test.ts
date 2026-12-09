@@ -259,4 +259,15 @@ describe('clinical document renderers', () => {
     expect(renderMedicalCertificateHtml(certificate, clinic)).not.toContain('melody-logo')
     expect(renderPrescriptionPaperHtml(rx, clinic)).not.toContain('melody-logo')
   })
+
+  it('prints the Melody consent with its logo, name and phone, keeping the standard wording', () => {
+    const melody = { name: 'Melody Special Dental Clinic', phone: '+251911000000' }
+    const html = renderClinicPrintableHtml('consent', melody)
+    expect(html).toContain('/assets/melody-logo-bw.png')
+    expect(html).toContain('Melody Special Dental Clinic')
+    expect(html).toContain('+251 922 007 800')
+    expect(html).not.toContain('+251911000000')
+    expect(html).toContain('Patient Treatment Consent')
+    expect(renderClinicPrintableHtml('consent', clinic)).not.toContain('melody-logo')
+  })
 })
