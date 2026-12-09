@@ -33,8 +33,11 @@ const field = 'w-full rounded-md border bg-background px-3 py-2 text-sm'
 
 export function InstallationControls({
   installation,
+  sharedWith = [],
 }: {
   installation: { id: string; name: string; hostname: string; productKey: string; status: string }
+  /** Names of the other clinics that run on the same database, if it is shared. */
+  sharedWith?: string[]
 }) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -150,6 +153,12 @@ export function InstallationControls({
               ? 'running'
               : 'stopped — clinic offline'}
         </h3>
+        {sharedWith.length > 0 && (
+          <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            Shared database: this clinic runs on the same database as {sharedWith.join(', ')}.
+            Stopping it takes all of them offline.
+          </p>
+        )}
         <p className="text-sm text-slate-600">
           Stopping the database takes this clinic offline. Stored records remain intact. Start it
           here to restore database service.

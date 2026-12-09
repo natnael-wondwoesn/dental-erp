@@ -4,6 +4,7 @@ import { requirePlatformOwner } from '@/lib/platform-control'
 import { prisma } from '@/lib/prisma'
 import { InstallationControls } from '@/components/platform/installation-controls'
 import { productUserRoles } from '@/lib/platform-owner-operations'
+import { isSharedDatabase, sharedDatabasePeers } from '@/lib/platform-validation'
 
 export default async function OwnerAccessPage() {
   if (!(await requirePlatformOwner())) notFound()
@@ -11,6 +12,7 @@ export default async function OwnerAccessPage() {
     include: { product: true },
     orderBy: { name: 'asc' },
   })
+  const shared = installations.filter((item) => isSharedDatabase(item.features))
   return (
     <main className="space-y-6">
       <div>
@@ -40,6 +42,11 @@ export default async function OwnerAccessPage() {
               status: item.status,
               productKey: item.product.key,
             }}
+            sharedWith={
+              isSharedDatabase(item.features)
+                ? sharedDatabasePeers(shared, item).map((peer) => peer.name)
+                : []
+            }
           />
         ))}
     </main>
