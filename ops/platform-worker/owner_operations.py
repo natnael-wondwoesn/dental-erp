@@ -61,7 +61,7 @@ def validate(job):
         fields.add('userId')
         if not isinstance(payload.get('userId'),str) or not IDENT.fullmatch(payload['userId']):
             raise OwnerOperationError('Invalid user ID')
-        if action!='USER_UPDATE' and target['productKey']!='dental-erp':
+        if action=='USER_DELETE' and target['productKey']!='dental-erp':
             raise OwnerOperationError('This user action is available only for Dental ERP installations')
     if action=='USER_RESET_PASSWORD':
         fields.add('encryptedPassword')

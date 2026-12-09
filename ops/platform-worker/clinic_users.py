@@ -3,11 +3,12 @@ import asyncio
 import json
 import sys
 from uuid import UUID, uuid5, NAMESPACE_URL
-from sqlalchemy import select, func, delete
+from datetime import UTC, datetime
+from sqlalchemy import select, func, delete, update
 from clinic.core.db import get_session_factory
 from clinic.core.tenancy import TenantContext, apply_tenant_context
 from clinic.core.security import hash_password
-from clinic.modules.identity.models import Clinic, User, UserRole, EmployeeProfile, DoctorProfile
+from clinic.modules.identity.models import Clinic, User, UserRole, EmployeeProfile, DoctorProfile, RefreshToken
 
 x = json.load(sys.stdin)
 
@@ -45,6 +46,13 @@ async def main():
             user = await s.scalar(select(User).where(User.id == UUID(x['userId']),User.clinic_id == clinic_id))
             if user is None:
                 raise ValueError('User not found in this clinic')
+            if x['action'] == 'USER_RESET_PASSWORD':
+                # Same effect as the app's own password change: new hash, older sessions end.
+                user.password_hash = hash_password(x['password'])
+                user.auth_version += 1
+                await s.execute(update(RefreshToken).where(RefreshToken.user_id == user.id,RefreshToken.revoked_at.is_(None)).values(revoked_at=datetime.now(UTC)))
+                await s.flush()
+                return {'user':await view(user)}
             current_roles = (await view(user))['roles']
             if user.is_active and 'admin' in current_roles and (x.get('isActive') is False or (role is not None and role != 'admin')):
                 other = await s.scalar(select(func.count(User.id)).join(UserRole,UserRole.user_id == User.id).where(User.clinic_id == clinic_id,User.is_active.is_(True),User.id != user.id,UserRole.role == 'admin',UserRole.clinic_id == clinic_id))

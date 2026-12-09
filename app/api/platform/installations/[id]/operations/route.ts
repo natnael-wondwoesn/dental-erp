@@ -66,8 +66,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   )
     return NextResponse.json({ error: 'Role is not supported by this product' }, { status: 400 })
   if (
-    (input.action === 'USER_RESET_PASSWORD' ||
-      input.action === 'USER_DELETE' ||
+    (input.action === 'USER_DELETE' ||
       (input.action === 'USER_UPDATE' && (input.name || input.email))) &&
     installation.product.key !== 'dental-erp'
   )
