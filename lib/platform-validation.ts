@@ -56,3 +56,19 @@ export function normalizedFeatures(value: unknown): Record<string, boolean> {
     )
   )
 }
+
+/**
+ * True when the installation's clinic lives on a database that other installations of the same
+ * product also use (the physio product is multi-tenant: one database, many clinics).
+ */
+export function isSharedDatabase(features: unknown): boolean {
+  return normalizedFeatures(features).sharedDatabase === true
+}
+
+/** The other installations that run on the same shared database as `item`. */
+export function sharedDatabasePeers<T extends { id: string; productId: string }>(
+  shared: T[],
+  item: T
+): T[] {
+  return shared.filter((other) => other.id !== item.id && other.productId === item.productId)
+}

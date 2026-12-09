@@ -15,6 +15,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { prisma } from '@/lib/prisma'
 import { normalizedFeatures, requirePlatformOwner } from '@/lib/platform-control'
+import { isSharedDatabase } from '@/lib/platform-validation'
 import {
   checkInstallationHealth,
   createCustomer,
@@ -247,6 +248,9 @@ export default async function OwnerConsolePage() {
                         <Badge variant="outline">{installation.product.name}</Badge>
                         {!installation.managedByWorker && (
                           <Badge variant="secondary">Inventory only</Badge>
+                        )}
+                        {isSharedDatabase(installation.features) && (
+                          <Badge variant="outline">Shared database</Badge>
                         )}
                       </div>
                       <p className="mt-1 text-sm text-muted-foreground">
