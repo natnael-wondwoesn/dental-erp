@@ -270,4 +270,28 @@ describe('clinical document renderers', () => {
     expect(html).toContain('Patient Treatment Consent')
     expect(renderClinicPrintableHtml('consent', clinic)).not.toContain('melody-logo')
   })
+
+  it('keeps the Melody prescription paper wording exactly as printed on the clinic form', () => {
+    const html = renderPrescriptionPaperHtml(
+      {
+        prescriptionNo: 'RX1',
+        createdAt: '2026-12-08T08:00:00.000Z',
+        patient: { fullName: 'Abebe Kebede', patientId: 'PAT1' },
+        medications: [],
+        prescriber: { name: 'Dr Selam' },
+      },
+      { name: 'Melody Special Dental Clinic' }
+    )
+    for (const text of [
+      'Tel:- 0922007800 - 0913089135',
+      'Addreaa :- 4 kilo next to Arada sub city MHM Real state and mall 5th Floor.',
+      "Name of Petient's",
+      'Diagnosis, if not ICD',
+      'Total price',
+    ])
+      expect(html).toContain(text)
+    expect(html.match(/Prescriber&#039;s|Prescriber's/g)).toHaveLength(2)
+    expect(html.match(/<tr style/g)).toHaveLength(12)
+    expect(html).not.toContain('Dispenser')
+  })
 })
