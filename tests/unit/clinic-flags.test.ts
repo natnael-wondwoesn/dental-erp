@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   isBtfanaClinicName,
   isGoodNewsClinicName,
-  isGoodNewsReceptionPath,
+  isReceptionFormsPath,
   isMelodyClinicName,
 } from '@/lib/clinic-flags'
 
@@ -22,15 +22,21 @@ describe('isGoodNewsClinicName', () => {
   })
 })
 
-describe('isGoodNewsReceptionPath', () => {
-  it('opens prescriptions only for Good News reception', () => {
+describe('isReceptionFormsPath', () => {
+  it('opens prescriptions only for Good News and Melody reception', () => {
     const name = 'Good News Dental Clinic'
-    expect(isGoodNewsReceptionPath('RECEPTIONIST', name, '/prescriptions/new')).toBe(true)
-    expect(isGoodNewsReceptionPath('RECEPTIONIST', name, '/billing')).toBe(false)
+    expect(isReceptionFormsPath('RECEPTIONIST', name, '/prescriptions/new')).toBe(true)
+    expect(isReceptionFormsPath('RECEPTIONIST', name, '/billing')).toBe(false)
     expect(
-      isGoodNewsReceptionPath('RECEPTIONIST', 'Golden Speciality Dental Clinic', '/prescriptions')
+      isReceptionFormsPath('RECEPTIONIST', 'Golden Speciality Dental Clinic', '/prescriptions')
     ).toBe(false)
-    expect(isGoodNewsReceptionPath('DOCTOR', name, '/prescriptions')).toBe(false)
+    expect(isReceptionFormsPath('DOCTOR', name, '/prescriptions')).toBe(false)
+    expect(
+      isReceptionFormsPath('RECEPTIONIST', 'Melody Special Dental Clinic', '/prescriptions/new')
+    ).toBe(true)
+    expect(isReceptionFormsPath('RECEPTIONIST', 'Melody Special Dental Clinic', '/billing')).toBe(
+      false
+    )
   })
 })
 

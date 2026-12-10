@@ -13,15 +13,15 @@ export function isGoodNewsClinicName(name: string | null | undefined): boolean {
   return /good\s*news/i.test(name ?? '')
 }
 
-/** Good News reception may open the prescription pages (and /forms, which the role already has). */
-export function isGoodNewsReceptionPath(
+/** Reception at these clinics may open the prescription pages (and /forms, which the role already has). */
+export function isReceptionFormsPath(
   role: string | undefined,
   clinicName: string | null | undefined,
   path: string
 ): boolean {
   return (
     role === 'RECEPTIONIST' &&
-    isGoodNewsClinicName(clinicName) &&
+    isReceptionFormsClinicName(clinicName) &&
     (path === '/prescriptions' || path.startsWith('/prescriptions/'))
   )
 }
@@ -29,4 +29,9 @@ export function isGoodNewsReceptionPath(
 /** Melody-only printable forms (medical certificate, prescription paper), by clinic name. */
 export function isMelodyClinicName(name: string | null | undefined): boolean {
   return /melody/i.test(name ?? '')
+}
+
+/** Clinics whose receptionists prepare medical certificates and prescriptions (Good News, Melody). */
+export function isReceptionFormsClinicName(name: string | null | undefined): boolean {
+  return isGoodNewsClinicName(name) || isMelodyClinicName(name)
 }
