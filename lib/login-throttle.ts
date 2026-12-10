@@ -1,5 +1,7 @@
 import { createHash } from 'crypto'
 
+import { normalizeEthiopianPhone } from './public-booking'
+
 const MAX_FAILURES = 5
 const WINDOW_MS = 15 * 60 * 1000
 const MAX_ENTRIES = 10_000
@@ -7,8 +9,15 @@ const MAX_ENTRIES = 10_000
 type Entry = { failures: number; expiresAt: number }
 const attempts = new Map<string, Entry>()
 
+// One account is one counter: 0911…, +251911… and 251911… are the same sign-in identity.
+function canonicalIdentifier(identifier: string) {
+  return normalizeEthiopianPhone(identifier) ?? identifier.trim().toLowerCase()
+}
+
 function key(identifier: string, ip: string) {
-  return createHash('sha256').update(`${identifier.trim().toLowerCase()}|${ip}`).digest('hex')
+  return createHash('sha256')
+    .update(`${canonicalIdentifier(identifier)}|${ip}`)
+    .digest('hex')
 }
 
 function prune(now: number) {
