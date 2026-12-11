@@ -22,6 +22,9 @@
     },
     {
       "client": "goodnews"
+    },
+    {
+      "client": "addis"
     }
   ]
 }
