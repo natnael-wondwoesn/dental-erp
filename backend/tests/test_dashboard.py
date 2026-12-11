@@ -1,5 +1,6 @@
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 
@@ -46,7 +47,9 @@ async def create_dashboard_identity(session_factory, *, slug: str, can_read: boo
         )
         session.add_all([user, patient])
         await session.flush()
-        now = datetime.now(UTC)
+        # The dashboard reads days in Addis time and SQLite keeps only the wall clock, so build the
+        # time in Addis time (UTC fell before Addis midnight from 21:00 to 24:00 UTC).
+        now = datetime.now(ZoneInfo("Africa/Addis_Ababa"))
         appointment = Appointment(
             hospital_id=hospital.id,
             patient_id=patient.id,
