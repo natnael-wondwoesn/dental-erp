@@ -48,7 +48,7 @@ const pageCss = `@page{size:8.5in 11in;margin:0}*{box-sizing:border-box}html,bod
 const FORM_FONT = `'Power Geez Unicode1','Times New Roman',Times,serif`
 
 const consultCss = `${pageCss}
-.form{left:72pt;top:72pt;width:468pt;z-index:1;font:700 10pt/13.2pt ${FORM_FONT}}.form p{position:relative;margin:0 0 10pt;white-space:pre-wrap}.form .nm{font:700 11pt/15.44pt Calibri,Carlito,Arial,sans-serif;padding-left:154.4pt;white-space:pre;color:transparent;background:linear-gradient(180deg,#a7c3e6 0%,#bcd2ee 9%,#143152 50%,#bcd2ee 79%,#a7c3e6 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-stroke:.45pt #3a6ba5}.form .logo{position:absolute;left:155.5pt;top:-60.5pt;width:134pt;height:36.5pt}.form .title{text-align:center;font-size:14pt;line-height:18.5pt}.form .ask{font-size:12pt;line-height:15.9pt}.form .decl{margin:0;font-size:10pt;line-height:27pt;color:#1f1f1f;background:#f8f9fa}.form .sign{margin:0;line-height:27pt;color:#1f1f1f;background:#f8f9fa;font-size:13pt}.form .sign b{font:700 14pt ${FORM_FONT}}.form .arrow{position:absolute;width:11.5pt;height:7.5pt}.form .box{position:absolute;border:1.5pt solid #000;background:#fff}.form .big{position:absolute;border:1.5pt solid #000;left:-10.5pt;top:14.6pt;width:513pt;height:31pt}`
+.form{left:72pt;top:72pt;width:468pt;z-index:1;font:700 10pt/13.2pt ${FORM_FONT}}.form p{position:relative;margin:0 0 10pt;white-space:pre-wrap}.form .nm{font:700 11pt/15.44pt Calibri,Carlito,Arial,sans-serif;padding-left:154.4pt;white-space:pre;color:transparent;background:linear-gradient(180deg,#a7c3e6 0%,#bcd2ee 9%,#143152 50%,#bcd2ee 79%,#a7c3e6 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-stroke:.45pt #3a6ba5}.form .logo{position:absolute;left:155.5pt;top:-60.5pt;width:134pt;height:36.5pt}.form .title{text-align:center;font-size:14pt;line-height:18.5pt}.form .ask{font-size:12pt;line-height:15.9pt}.form .decl{margin:0;font-size:10pt;line-height:27pt;color:#1f1f1f;background:#f8f9fa}.form .sign{margin:0;line-height:27pt;color:#1f1f1f;background:#f8f9fa;font-size:13pt}.form .sign b{font:700 14pt ${FORM_FONT}}.form .tick{display:inline-block;width:10pt;height:9pt;border:1.5pt solid #000;background:#fff;margin:0 16pt 0 5pt;vertical-align:-1pt}.form .arrow{position:absolute;width:11.5pt;height:7.5pt}.form .box{position:absolute;border:1.5pt solid #000;background:#fff}.form .big{position:absolute;border:1.5pt solid #000;left:-10.5pt;top:14.6pt;width:513pt;height:31pt}`
 
 const ARROW = `<svg class="arrow" viewBox="0 0 115 75" preserveAspectRatio="none" style="left:LEFTpt;top:TOPpt"><path d="M2 20H62V2L113 37.5L62 73V55H2Z" fill="#4f81bd" stroke="#28406a" stroke-width="3" stroke-linejoin="round"/></svg>`
 
@@ -62,6 +62,8 @@ function box(left: number, top: number, w = 14, h = 11.5) {
 
 export function renderDrAddisConsultFormHtml(_clinic: MedicalCertificateClinic) {
   const dashes = (n: number) => '-'.repeat(n)
+  // The tick boxes follow their words, so they never sit on the text whatever font the computer has.
+  const tick = '<i class="tick"></i>'
   const body = [
     `<p class="nm"><img class="logo" src="${DR_ADDIS_LOGO}" alt="">${' '.repeat(0)}Dr Addis speciallity Dental clinic</p>`,
     `<p class="title">Dental Consult  Form</p>`,
@@ -80,8 +82,8 @@ export function renderDrAddisConsultFormHtml(_clinic: MedicalCertificateClinic) 
     `<p class="ask">Are you willing to take an anesthetic injection?</p>`,
     `<p> ${box(226.5, 3)}${box(34.5, 2.8)}Yes                                 No  </p>`,
     `<p>${arrow(-16.5, 2.6)}Have you had any of the following dental treatmnts before(select all the apply)</p>`,
-    `<p>${box(358, 3, 10, 9)}${box(279.5, 3, 10, 9)}${box(170.5, 3, 8, 9)}${box(78.5, 3, 10, 9)}Dental cleaning    tooth extraction   root canal treatment    dental filling </p>`,
-    `<p>${box(155.5, 0.9, 10, 9)}${box(66, 0.7, 8.5, 9)}        dental crown    dental implant</p>`,
+    `<p>Dental cleaning${tick}tooth extraction${tick}root canal treatment${tick}dental filling${tick}</p>`,
+    `<p>${' '.repeat(8)}dental crown${tick}dental implant${tick}</p>`,
     `<p>&nbsp;</p>`,
     `<p class="decl">  I declare that the information I have provided above is accurate and that I am willing to undergo dental treatment and the full course of treatment. I hereby agree to undergo anesthesia, tooth extraction, and tooth filling, and hereby confirm that I will be responsible for any problems that may arise as a result of my treatment.</p>`,
     `<p class="decl">&nbsp;</p>`,
