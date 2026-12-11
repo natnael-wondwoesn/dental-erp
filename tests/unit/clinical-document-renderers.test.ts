@@ -20,7 +20,7 @@ describe('clinical document renderers', () => {
     (template) => {
       const html = renderClinicPrintableHtml(template, clinic)
 
-      if (template !== 'laboratory-order')
+      if (template !== 'laboratory-order' && template !== 'dr-addis-consult-form')
         expect(html).toContain('D/R Lemlem Special Dental Clinic')
       expect(html).toContain(CLINIC_PRINTABLES[template])
       expect(html).toContain('window.print()')
@@ -37,6 +37,9 @@ describe('clinical document renderers', () => {
         expect(html).toContain('በታካሚ የሚሞላ ስምምነት')
         expect(html).toContain('ስኳር ህመም')
         expect(html).toContain('ሪቴይነር')
+      } else if (template === 'dr-addis-consult-form') {
+        expect(html).toContain('Dental Consult  Form')
+        expect(html).toContain('/assets/dr-addis-logo.jpg')
       } else if (template === 'cash-sales-attachment') {
         expect(html).toContain('MRC CFF00006511')
         expect(html).toContain('ATTACHMENT')
@@ -293,5 +296,37 @@ describe('clinical document renderers', () => {
     expect(html.match(/Prescriber&#039;s|Prescriber's/g)).toHaveLength(2)
     expect(html.match(/<tr style/g)).toHaveLength(12)
     expect(html).not.toContain('Dispenser')
+  })
+
+  const baseCertificate = {
+    certificateNo: 'MC-2026-0001',
+    patientId: 'patient-1',
+    patientFullName: 'Abebe Kebede',
+    cardNo: 'PAT202600001',
+    examinedAt: '2026-08-20',
+    dentalDiagnosis: 'Acute apical abscess',
+    recommendation: 'Rest and return for review.',
+    physicianName: 'Dr Selam Abebe',
+  }
+
+  it('prints the Dr Addis consult form and certificate as the clinic wrote them, for that clinic only', () => {
+    const addis = { name: 'Dr Addis Speciality Clinic' }
+    expect(isClinicPrintableAllowedForClinic('dr-addis-consult-form', addis.name)).toBe(true)
+    expect(isClinicPrintableAllowedForClinic('dr-addis-consult-form', clinic.name)).toBe(false)
+    const form = renderClinicPrintableHtml('dr-addis-consult-form', addis)
+    expect(form).toContain('Dr Addis speciallity Dental clinic')
+    expect(form).toContain('Are You Currently Expriancing Any Dental Pain?')
+    expect(form).toContain('/assets/dr-addis-watermark.jpg')
+    const certificate = renderMedicalCertificateHtml(
+      { ...baseCertificate, patientFullName: 'Abebe Kebede', certificateNo: 'MC-7' },
+      addis
+    )
+    expect(certificate).toContain('Dr Addis speciallity Dental Care Center')
+    expect(certificate).toContain('Medical Certeficate')
+    expect(certificate).toContain('Abebe Kebede')
+    expect(certificate.match(/Dr Addis speciallity Dental Care Center/g)).toHaveLength(2)
+    const other = renderMedicalCertificateHtml(baseCertificate, clinic)
+    expect(other).not.toContain('dr-addis')
+    expect(other).not.toContain('speciallity')
   })
 })

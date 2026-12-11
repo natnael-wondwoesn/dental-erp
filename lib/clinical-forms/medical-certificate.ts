@@ -1,5 +1,6 @@
 import { resolveClinicName } from '@/lib/branding'
-import { isMelodyClinicName } from '@/lib/clinic-flags'
+import { isDrAddisClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
+import { renderDrAddisCertificateHtml } from './dr-addis-forms'
 import { renderMelodyCertificateHtml } from './melody-forms'
 
 export const MEDICAL_CERTIFICATE_TEMPLATE_NAME = 'Medical Certificate'
@@ -60,6 +61,7 @@ export function renderMedicalCertificateHtml(
   clinic: MedicalCertificateClinic
 ): string {
   if (isMelodyClinicName(clinic.name)) return renderMelodyCertificateHtml(data, clinic)
+  if (isDrAddisClinicName(clinic.name)) return renderDrAddisCertificateHtml(data, clinic)
   const clinicName = resolveClinicName(clinic.name)
   const phones = [clinic.phone, clinic.alternatePhone].filter(Boolean).join(' / ')
   const findings = [data.dentalDiagnosis, data.medicalDiagnosis].filter(Boolean).join(' — ')
