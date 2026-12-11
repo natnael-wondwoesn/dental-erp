@@ -35,3 +35,8 @@ export function isMelodyClinicName(name: string | null | undefined): boolean {
 export function isReceptionFormsClinicName(name: string | null | undefined): boolean {
   return isGoodNewsClinicName(name) || isMelodyClinicName(name)
 }
+
+/** Dr Addis-only printable forms (consult form, medical certificate), by clinic name. */
+export function isDrAddisClinicName(name: string | null | undefined): boolean {
+  return /\bd\/?r\.?\s+addis\b/i.test(name ?? '')
+}

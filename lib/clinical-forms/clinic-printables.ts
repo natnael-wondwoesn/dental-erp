@@ -1,5 +1,6 @@
 import { resolveClinicName } from '@/lib/branding'
-import { isMelodyClinicName } from '@/lib/clinic-flags'
+import { isDrAddisClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
+import { renderDrAddisConsultFormHtml } from './dr-addis-forms'
 import { MELODY_LOGO } from './melody-forms'
 import type { MedicalCertificateClinic } from './medical-certificate'
 
@@ -11,6 +12,7 @@ export const CLINIC_PRINTABLES = {
   'berhanu-pre-treatment-notice': 'Before Dental Treatment Notice',
   'megenagna-treatment-consent': 'Megenagna Treatment Consent',
   'megenagna-medical-history': 'Megenagna Patient Medical History',
+  'dr-addis-consult-form': 'Dental Consult Form',
 } as const
 
 export type ClinicPrintableKey = keyof typeof CLINIC_PRINTABLES
@@ -25,6 +27,7 @@ export function isClinicPrintableAllowedForClinic(
 ): boolean {
   if (key.startsWith('berhanu-')) return /berhanu\s+belta/i.test(clinicName)
   if (key.startsWith('megenagna-')) return /megenagna/i.test(clinicName)
+  if (key.startsWith('dr-addis-')) return isDrAddisClinicName(clinicName)
   return true
 }
 
@@ -189,6 +192,7 @@ export function renderClinicPrintableHtml(
   clinic: MedicalCertificateClinic,
   attachmentNo = '001'
 ) {
+  if (key === 'dr-addis-consult-form') return renderDrAddisConsultFormHtml(clinic)
   const content =
     key === 'berhanu-orthodontic-guidance' || key === 'berhanu-pre-treatment-notice'
       ? berhanuPatientGuide(clinic, key)

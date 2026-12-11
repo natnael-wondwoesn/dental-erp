@@ -15,7 +15,7 @@ import {
 
 import { Button } from '@/components/ui/button'
 import { getCurrentUser } from '@/lib/api-client'
-import { isGoodNewsClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
+import { isDrAddisClinicName, isGoodNewsClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
 const formTypes = [
@@ -70,6 +70,7 @@ const formTypes = [
 export default function ClinicalFormsPage() {
   const [showBerhanuGuides, setShowBerhanuGuides] = useState(false)
   const [showMegenagnaForms, setShowMegenagnaForms] = useState(false)
+  const [showDrAddisForms, setShowDrAddisForms] = useState(false)
   // Melody does not use the laboratory order or cash sales attachment.
   const [isMelody, setIsMelody] = useState(false)
   // Good News reception sees only the medical certificate and prescription forms.
@@ -84,6 +85,7 @@ export default function ClinicalFormsPage() {
         const clinicName = profile?.name || ''
         setShowBerhanuGuides(/berhanu.*belta/i.test(clinicName))
         setShowMegenagnaForms(/megenagna/i.test(clinicName))
+        setShowDrAddisForms(isDrAddisClinicName(clinicName))
         setIsMelody(isMelodyClinicName(clinicName))
         return getCurrentUser().then((user) => {
           if (active)
@@ -176,6 +178,26 @@ export default function ClinicalFormsPage() {
                   target="_blank"
                 >
                   Open patient medical history
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+        {showDrAddisForms && (
+          <Card className="overflow-hidden border-border/70 shadow-sm">
+            <CardHeader>
+              <div className="mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950/35 dark:text-indigo-300">
+                <ScrollText className="h-6 w-6" />
+              </div>
+              <CardTitle>Dr Addis clinic forms</CardTitle>
+              <CardDescription className="min-h-12 leading-6">
+                Print the clinic&apos;s dental consult form exactly as on its paper.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-3">
+              <Button asChild variant="outline" className="w-full">
+                <Link href="/api/clinical-forms/printables/dr-addis-consult-form" target="_blank">
+                  Open dental consult form
                 </Link>
               </Button>
             </CardContent>

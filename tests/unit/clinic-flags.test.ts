@@ -3,6 +3,7 @@ import {
   isBtfanaClinicName,
   isGoodNewsClinicName,
   isReceptionFormsPath,
+  isDrAddisClinicName,
   isMelodyClinicName,
 } from '@/lib/clinic-flags'
 
@@ -45,5 +46,16 @@ describe('isMelodyClinicName', () => {
     expect(isMelodyClinicName('Melody Special Dental Clinic')).toBe(true)
     expect(isMelodyClinicName('Good News Dental Clinic')).toBe(false)
     expect(isMelodyClinicName(undefined)).toBe(false)
+  })
+})
+
+describe('isDrAddisClinicName', () => {
+  it('matches the Dr Addis clinic name in its usual spellings only', () => {
+    expect(isDrAddisClinicName('Dr Addis Speciality Clinic')).toBe(true)
+    expect(isDrAddisClinicName('Dr. Addis Specialty Dental Clinic')).toBe(true)
+    expect(isDrAddisClinicName('D/R Addis Dental Clinic')).toBe(true)
+    expect(isDrAddisClinicName('D/R Abiy Special Dental Clinic')).toBe(false)
+    expect(isDrAddisClinicName('Addis Dental Clinic')).toBe(false)
+    expect(isDrAddisClinicName(undefined)).toBe(false)
   })
 })
