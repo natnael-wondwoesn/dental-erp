@@ -468,6 +468,9 @@ model Patient {
   bloodGroup     BloodGroup?
   phone          String
   alternatePhone String?
+  // Set when the patient shares their number with the clinic's Telegram bot (appointment reminders).
+  telegramChatId   String?
+  telegramLinkedAt DateTime?
   email          String?
   address        String?     @db.Text
   city           String?
@@ -521,6 +524,7 @@ model Patient {
   @@index([hospitalId])
   @@index([phone])
   @@index([firstName, lastName])
+  @@index([telegramChatId])
 }
 
 model MedicalHistory {
@@ -698,6 +702,7 @@ enum ReminderType {
   SMS
   EMAIL
   WHATSAPP
+  TELEGRAM
 }
 
 enum ReminderStatus {

@@ -113,6 +113,7 @@ export async function evaluateSaaSGate(request: NextRequest): Promise<{
   if (
     path.startsWith('/api/cron/') ||
     path.startsWith('/api/webhooks/payment/') ||
+    path === '/api/telegram/webhook' ||
     path.startsWith('/api/track/')
   )
     return {}

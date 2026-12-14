@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { classifyLabDeadline, labReminderRange } from '@/lib/lab-deadlines'
 import { communicationTriggersService } from '@/lib/services/communication-triggers.service'
+import { sendTelegramAppointmentReminders } from '@/lib/telegram-reminders'
 
 /**
  * GET /api/cron/reminders
@@ -158,6 +159,13 @@ export async function GET(req: Request) {
   }
 
   const paymentReminders = await communicationTriggersService.sendPaymentReminders()
+  // Telegram reminders are independent of the SMS flow above, so a failure here must not hide its result.
+  const telegram = await sendTelegramAppointmentReminders(now).catch(() => ({
+    clinics: 0,
+    sent: 0,
+    failed: 0,
+    error: true,
+  }))
 
   return NextResponse.json({
     checked: appointments.length,
@@ -170,6 +178,7 @@ export async function GET(req: Request) {
       notificationsCreated: labNotifications,
     },
     paymentReminders,
+    telegram,
     processedAt: now.toISOString(),
   })
 }
