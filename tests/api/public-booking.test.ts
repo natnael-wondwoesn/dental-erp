@@ -161,11 +161,13 @@ describe('POST /api/public/[slug]/book', () => {
       patientPortalEnabled: true,
       workingHours: null,
     } as any)
-    vi.mocked(prisma.staff.findFirst).mockResolvedValue({
-      id: 'd1',
-      firstName: 'Selam',
-      lastName: 'Abebe',
-    } as any)
+    vi.mocked(prisma.staff.findMany).mockResolvedValue([
+      {
+        id: 'd1',
+        firstName: 'Selam',
+        lastName: 'Abebe',
+      },
+    ] as any)
     vi.mocked(prisma.holiday.findFirst).mockResolvedValue(null)
     vi.mocked(prisma.staffShift.findUnique).mockResolvedValue(null)
     vi.mocked(prisma.appointment.findMany).mockResolvedValue([])
@@ -208,7 +210,7 @@ describe('POST /api/public/[slug]/book', () => {
         lastName: 'Tesfaye',
       },
     ] as any)
-    vi.mocked(prisma.staff.findFirst).mockResolvedValue(null)
+    vi.mocked(prisma.staff.findMany).mockResolvedValue([])
 
     const res = await publicBookPOST(
       makeReq('/api/public/test/book', 'POST', { ...validBooking, doctorId: 'd-none' }),
@@ -230,11 +232,13 @@ describe('POST /api/public/[slug]/book', () => {
         lastName: 'Tesfaye',
       },
     ] as any)
-    vi.mocked(prisma.staff.findFirst).mockResolvedValue({
-      id: 'd1',
-      firstName: 'Dr',
-      lastName: 'Smith',
-    } as any)
+    vi.mocked(prisma.staff.findMany).mockResolvedValue([
+      {
+        id: 'd1',
+        firstName: 'Dr',
+        lastName: 'Smith',
+      },
+    ] as any)
     vi.mocked(prisma.holiday.findFirst).mockResolvedValue(null)
     vi.mocked(prisma.staffShift.findUnique).mockResolvedValue(null)
     vi.mocked(prisma.appointment.findMany).mockResolvedValue([
@@ -261,11 +265,13 @@ describe('POST /api/public/[slug]/book', () => {
         lastName: 'Tesfaye',
       },
     ] as any)
-    vi.mocked(prisma.staff.findFirst).mockResolvedValue({
-      id: 'd1',
-      firstName: 'Dr',
-      lastName: 'Smith',
-    } as any)
+    vi.mocked(prisma.staff.findMany).mockResolvedValue([
+      {
+        id: 'd1',
+        firstName: 'Dr',
+        lastName: 'Smith',
+      },
+    ] as any)
     vi.mocked(prisma.holiday.findFirst).mockResolvedValue(null)
     vi.mocked(prisma.staffShift.findUnique).mockResolvedValue(null)
     vi.mocked(prisma.appointment.findMany).mockResolvedValue([])
@@ -286,6 +292,59 @@ describe('POST /api/public/[slug]/book', () => {
     expect(body.appointment.appointmentNo).toBe('APT00100')
     expect(body.appointment.doctor).toBe('Dr. Dr Smith')
   })
+  it('books the only doctor when the visitor does not choose one', async () => {
+    vi.mocked(prisma.hospital.findUnique).mockResolvedValue({
+      id: 'h1',
+      patientPortalEnabled: true,
+      workingHours: null,
+    } as any)
+    vi.mocked(prisma.patient.findMany).mockResolvedValue([])
+    vi.mocked(prisma.patient.create).mockResolvedValue({
+      id: 'p-new',
+      firstName: 'Abel',
+      lastName: 'Tesfaye',
+    } as any)
+    vi.mocked(prisma.staff.findMany).mockResolvedValue([
+      { id: 'd1', firstName: 'Selam', lastName: 'Abebe' },
+    ] as any)
+    vi.mocked(prisma.holiday.findFirst).mockResolvedValue(null)
+    vi.mocked(prisma.staffShift.findUnique).mockResolvedValue(null)
+    vi.mocked(prisma.appointment.findMany).mockResolvedValue([])
+    vi.mocked(prisma.appointment.create).mockResolvedValue({
+      appointmentNo: 'APT00101',
+      scheduledDate: new Date('2099-03-15'),
+      scheduledTime: '10:00',
+    } as any)
+    const { doctorId: _omitted, ...withoutDoctor } = validBooking as Record<string, unknown>
+
+    const res = await publicBookPOST(
+      makeReq('/api/public/test/book', 'POST', withoutDoctor),
+      makeParams('test')
+    )
+
+    expect(res.status).toBe(201)
+    expect(vi.mocked(prisma.appointment.create).mock.calls.at(-1)![0].data.doctorId).toBe('d1')
+  })
+
+  it('refuses a booking without a doctor when the clinic has several', async () => {
+    vi.mocked(prisma.hospital.findUnique).mockResolvedValue({
+      id: 'h1',
+      patientPortalEnabled: true,
+      workingHours: null,
+    } as any)
+    vi.mocked(prisma.staff.findMany).mockResolvedValue([
+      { id: 'd1', firstName: 'Selam', lastName: 'Abebe' },
+      { id: 'd2', firstName: 'Abel', lastName: 'Kebede' },
+    ] as any)
+    const { doctorId: _omitted, ...withoutDoctor } = validBooking as Record<string, unknown>
+
+    const res = await publicBookPOST(
+      makeReq('/api/public/test/book', 'POST', withoutDoctor),
+      makeParams('test')
+    )
+
+    expect(res.status).toBe(404)
+  })
   it('does not attach a booking to an existing chart when the name differs', async () => {
     vi.mocked(prisma.hospital.findUnique).mockResolvedValue({
       id: 'h1',
@@ -295,11 +354,13 @@ describe('POST /api/public/[slug]/book', () => {
     vi.mocked(prisma.patient.findMany).mockResolvedValue([
       { id: 'victim', firstName: 'Someone', lastName: 'Else' },
     ] as any)
-    vi.mocked(prisma.staff.findFirst).mockResolvedValue({
-      id: 'd1',
-      firstName: 'Dr',
-      lastName: 'Smith',
-    } as any)
+    vi.mocked(prisma.staff.findMany).mockResolvedValue([
+      {
+        id: 'd1',
+        firstName: 'Dr',
+        lastName: 'Smith',
+      },
+    ] as any)
     vi.mocked(prisma.holiday.findFirst).mockResolvedValue(null)
     vi.mocked(prisma.staffShift.findUnique).mockResolvedValue(null)
     vi.mocked(prisma.appointment.findMany).mockResolvedValue([])

@@ -1,15 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import {
-  bookingDateTime,
-  parseBookingDate,
-  publicBookingUserWhere,
-  resolveBookingHours,
-} from '@/lib/public-booking'
+import { resolveBookingDoctor } from '@/lib/public-booking-doctor'
+import { bookingDateTime, parseBookingDate, resolveBookingHours } from '@/lib/public-booking'
 
 /**
  * GET: Public slot availability by hospital slug.
- * Query params: doctorId, date, duration (optional, default 30)
+ * Query params: date, doctorId (optional when the clinic has one bookable doctor),
+ * duration (optional, default 30)
  */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   try {
@@ -19,8 +16,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
     const date = searchParams.get('date')
     const duration = parseInt(searchParams.get('duration') || '30')
 
-    if (!doctorId || !date) {
-      return NextResponse.json({ error: 'doctorId and date are required' }, { status: 400 })
+    if (!date) {
+      return NextResponse.json({ error: 'date is required' }, { status: 400 })
     }
     if (!Number.isInteger(duration) || duration < 15 || duration > 180) {
       return NextResponse.json({ error: 'Invalid appointment duration' }, { status: 400 })
@@ -58,9 +55,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
     }
 
     // Verify doctor
-    const doctor = await prisma.staff.findFirst({
-      where: { id: doctorId, hospitalId, isActive: true, user: publicBookingUserWhere() },
-    })
+    const doctor = await resolveBookingDoctor(hospitalId, doctorId)
     if (!doctor) {
       return NextResponse.json({ error: 'Doctor not found' }, { status: 404 })
     }
@@ -68,14 +63,14 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
     // Doctor's shift
     const dayOfWeek = dateObj.getDay()
     const doctorShift = await prisma.staffShift.findUnique({
-      where: { staffId_dayOfWeek: { staffId: doctorId, dayOfWeek } },
+      where: { staffId_dayOfWeek: { staffId: doctor.id, dayOfWeek } },
     })
 
     // Existing appointments
     const existingAppointments = await prisma.appointment.findMany({
       where: {
         hospitalId,
-        doctorId,
+        doctorId: doctor.id,
         scheduledDate: dateObj,
         status: { notIn: ['CANCELLED', 'NO_SHOW', 'RESCHEDULED'] },
       },
@@ -126,7 +121,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
       }
     }
 
-    return NextResponse.json({ available: true, date, doctorId, slots })
+    return NextResponse.json({ available: true, date, doctorId: doctor.id, slots })
   } catch (err: unknown) {
     console.error('Public slots error:', err)
     return NextResponse.json({ error: 'Failed to fetch slots' }, { status: 500 })

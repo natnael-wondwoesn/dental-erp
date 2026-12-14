@@ -29,7 +29,7 @@ type BookingResult = {
   doctor: string
 }
 
-export function PublicBookingIntro() {
+export function PublicBookingIntro({ singleDoctor = false }: { singleDoctor?: boolean }) {
   const { t } = useLanguage()
   return (
     <section className="pt-4 lg:sticky lg:top-36">
@@ -40,9 +40,13 @@ export function PublicBookingIntro() {
         {t('Book your dental visit.')}
       </h1>
       <p className="mt-6 max-w-lg text-lg leading-8 text-[#52667d]">
-        {t(
-          'Choose your doctor and a real available time. New patients are welcome—no staff account or patient login is needed.'
-        )}
+        {singleDoctor
+          ? t(
+              'Choose a date and a real available time. New patients are welcome—no staff account or patient login is needed.'
+            )
+          : t(
+              'Choose your doctor and a real available time. New patients are welcome—no staff account or patient login is needed.'
+            )}
       </p>
       <div className="mt-8 space-y-4 text-sm text-[#52667d]">
         <p className="flex items-center gap-3">
@@ -50,7 +54,7 @@ export function PublicBookingIntro() {
         </p>
         <p className="flex items-center gap-3">
           <CalendarDays className="h-5 w-5 text-[#0877ea]" />{' '}
-          {t('Pick a doctor, date, and free time')}
+          {singleDoctor ? t('Pick a date and free time') : t('Pick a doctor, date, and free time')}
         </p>
         <p className="flex items-center gap-3">
           <ShieldCheck className="h-5 w-5 text-[#0877ea]" />{' '}
@@ -61,7 +65,13 @@ export function PublicBookingIntro() {
   )
 }
 
-export function PublicBookingForm({ clinicSlug }: { clinicSlug: string }) {
+export function PublicBookingForm({
+  clinicSlug,
+  singleDoctor = false,
+}: {
+  clinicSlug: string
+  singleDoctor?: boolean
+}) {
   const { t } = useLanguage()
   const [doctors, setDoctors] = useState<Doctor[]>([])
   const [hospitalName, setHospitalName] = useState('Dental clinic')
@@ -71,6 +81,7 @@ export function PublicBookingForm({ clinicSlug }: { clinicSlug: string }) {
   const [slots, setSlots] = useState<Slot[]>([])
   const [error, setError] = useState('')
   const [result, setResult] = useState<BookingResult | null>(null)
+  const [telegramBot, setTelegramBot] = useState<string | null>(null)
   const [doctorId, setDoctorId] = useState('')
   const [date, setDate] = useState('')
   const [time, setTime] = useState('')
@@ -105,7 +116,14 @@ export function PublicBookingForm({ clinicSlug }: { clinicSlug: string }) {
   }, [clinicSlug])
 
   useEffect(() => {
-    if (!doctorId || !date) {
+    fetch(`/api/public/${encodeURIComponent(clinicSlug)}/telegram`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => setTelegramBot(data?.username || null))
+      .catch(() => undefined)
+  }, [clinicSlug])
+
+  useEffect(() => {
+    if ((!singleDoctor && !doctorId) || !date) {
       setSlots([])
       setTime('')
       return
@@ -115,7 +133,7 @@ export function PublicBookingForm({ clinicSlug }: { clinicSlug: string }) {
     setTime('')
     setError('')
     fetch(
-      `/api/public/${encodeURIComponent(clinicSlug)}/slots?doctorId=${encodeURIComponent(doctorId)}&date=${encodeURIComponent(date)}`,
+      `/api/public/${encodeURIComponent(clinicSlug)}/slots?date=${encodeURIComponent(date)}${doctorId ? `&doctorId=${encodeURIComponent(doctorId)}` : ''}`,
       { signal: controller.signal }
     )
       .then(async (response) => {
@@ -128,7 +146,7 @@ export function PublicBookingForm({ clinicSlug }: { clinicSlug: string }) {
       })
       .finally(() => setLoadingSlots(false))
     return () => controller.abort()
-  }, [clinicSlug, date, doctorId])
+  }, [clinicSlug, date, doctorId, singleDoctor])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -144,7 +162,7 @@ export function PublicBookingForm({ clinicSlug }: { clinicSlug: string }) {
           lastName: form.get('lastName'),
           phone: form.get('phone'),
           email: form.get('email'),
-          doctorId,
+          ...(doctorId ? { doctorId } : {}),
           date,
           time,
           chiefComplaint: form.get('chiefComplaint'),
@@ -173,9 +191,11 @@ export function PublicBookingForm({ clinicSlug }: { clinicSlug: string }) {
           <p>
             <strong>{t('Reference')}:</strong> {result.appointmentNo}
           </p>
-          <p>
-            <strong>{t('Doctor')}:</strong> {result.doctor}
-          </p>
+          {!singleDoctor && (
+            <p>
+              <strong>{t('Doctor')}:</strong> {result.doctor}
+            </p>
+          )}
           <p>
             <strong>{t('Date')}:</strong> {String(result.date).slice(0, 10)}
           </p>
@@ -183,6 +203,19 @@ export function PublicBookingForm({ clinicSlug }: { clinicSlug: string }) {
             <strong>{t('Time')}:</strong> {result.time}
           </p>
         </div>
+        {telegramBot && (
+          <p className="mt-6 text-sm text-slate-600">
+            {t('Get your appointment reminder on Telegram')}:{' '}
+            <a
+              href={`https://t.me/${telegramBot}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-[#0877ea] underline"
+            >
+              {t('Open Telegram')}
+            </a>
+          </p>
+        )}
         <a
           href="/"
           className="mt-8 inline-flex rounded-full bg-[#0877ea] px-7 py-3 font-semibold text-white"
@@ -248,26 +281,28 @@ export function PublicBookingForm({ clinicSlug }: { clinicSlug: string }) {
           {t('Email (optional)')}
           <input name="email" type="email" autoComplete="email" className={fieldClass} />
         </label>
-        <label className="text-sm font-medium sm:col-span-2">
-          {t('Choose a doctor')}
-          <select
-            required
-            value={doctorId}
-            onChange={(event) => setDoctorId(event.target.value)}
-            disabled={loadingDoctors}
-            className={fieldClass}
-          >
-            <option value="">
-              {loadingDoctors ? t('Loading doctors…') : t('Select a doctor')}
-            </option>
-            {doctors.map((doctor) => (
-              <option key={doctor.id} value={doctor.id}>
-                Dr. {doctor.firstName} {doctor.lastName}
-                {doctor.specialization ? ` — ${doctor.specialization}` : ''}
+        {!singleDoctor && (
+          <label className="text-sm font-medium sm:col-span-2">
+            {t('Choose a doctor')}
+            <select
+              required
+              value={doctorId}
+              onChange={(event) => setDoctorId(event.target.value)}
+              disabled={loadingDoctors}
+              className={fieldClass}
+            >
+              <option value="">
+                {loadingDoctors ? t('Loading doctors…') : t('Select a doctor')}
               </option>
-            ))}
-          </select>
-        </label>
+              {doctors.map((doctor) => (
+                <option key={doctor.id} value={doctor.id}>
+                  Dr. {doctor.firstName} {doctor.lastName}
+                  {doctor.specialization ? ` — ${doctor.specialization}` : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="text-sm font-medium sm:col-span-2">
           {t('Appointment date')}
           <input
@@ -287,7 +322,7 @@ export function PublicBookingForm({ clinicSlug }: { clinicSlug: string }) {
           <p className="mt-3 flex items-center gap-2 text-sm text-slate-500">
             <Loader2 className="h-4 w-4 animate-spin" /> {t('Loading available times…')}
           </p>
-        ) : doctorId && date ? (
+        ) : (singleDoctor || doctorId) && date ? (
           availableSlots.length ? (
             <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
               {availableSlots.map((slot) => (
@@ -308,7 +343,9 @@ export function PublicBookingForm({ clinicSlug }: { clinicSlug: string }) {
           )
         ) : (
           <p className="mt-3 text-sm text-slate-500">
-            {t('Select a doctor and date to see free times.')}
+            {singleDoctor
+              ? t('Select a date to see free times.')
+              : t('Select a doctor and date to see free times.')}
           </p>
         )}
       </fieldset>
@@ -337,7 +374,7 @@ export function PublicBookingForm({ clinicSlug }: { clinicSlug: string }) {
       )}
       <button
         type="submit"
-        disabled={!doctorId || !date || !time || submitting}
+        disabled={(!singleDoctor && !doctorId) || !date || !time || submitting}
         className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0877ea] px-7 py-4 font-semibold text-white shadow-[0_18px_38px_-18px_rgba(8,119,234,.9)] transition hover:bg-[#0663c5] disabled:cursor-not-allowed disabled:opacity-50"
       >
         {submitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Clock3 className="h-5 w-5" />}

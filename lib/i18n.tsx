@@ -19,6 +19,12 @@ export const amharic: Record<string, string> = {
     'ሐኪምዎን እና ክፍት ሰዓት ይምረጡ። አዲስ ታካሚዎች ይቀበላሉ፤ የሰራተኛ መለያ ወይም የታካሚ መግቢያ አያስፈልግም።',
   'Enter your contact details': 'የመገኛ መረጃዎን ያስገቡ',
   'Pick a doctor, date, and free time': 'ሐኪም፣ ቀን እና ክፍት ሰዓት ይምረጡ',
+  'Pick a date and free time': 'ቀን እና ክፍት ሰዓት ይምረጡ',
+  'Choose a date and a real available time. New patients are welcome—no staff account or patient login is needed.':
+    'ቀን እና ክፍት ሰዓት ይምረጡ። አዲስ ታካሚዎች ይቀበላሉ፤ የሰራተኛ መለያ ወይም የታካሚ መግቢያ አያስፈልግም።',
+  'Select a date to see free times.': 'ክፍት ሰዓቶችን ለማየት ቀን ይምረጡ።',
+  'Get your appointment reminder on Telegram': 'የቀጠሮ ማስታወሻዎን በቴሌግራም ያግኙ',
+  'Open Telegram': 'ቴሌግራም ይክፈቱ',
   'Receive your booking reference instantly': 'የቀጠሮ ማጣቀሻዎን ወዲያውኑ ይቀበሉ',
   'Choose your appointment': 'ቀጠሮዎን ይምረጡ',
   'First name': 'የመጀመሪያ ስም',

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
+import { resolveBookingDoctor } from '@/lib/public-booking-doctor'
 import {
   bookingDateTime,
   ethiopianPhoneAliases,
@@ -9,7 +10,6 @@ import {
   normalizeEthiopianPhone,
   overlaps,
   parseBookingDate,
-  publicBookingUserWhere,
   resolveBookingHours,
 } from '@/lib/public-booking'
 
@@ -18,7 +18,7 @@ const bookingSchema = z.object({
   lastName: z.string().trim().min(2).max(80),
   phone: z.string().trim().min(9).max(24),
   email: z.email().optional().or(z.literal('')),
-  doctorId: z.string().trim().min(1),
+  doctorId: z.string().trim().min(1).optional(),
   date: z.string(),
   time: z.string(),
   type: z.enum(['CONSULTATION', 'PROCEDURE', 'FOLLOW_UP', 'EMERGENCY', 'CHECK_UP']).optional(),
@@ -67,15 +67,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
     }
 
     // Verify doctor
-    const doctor = await prisma.staff.findFirst({
-      where: {
-        id: doctorId,
-        hospitalId: hospital.id,
-        isActive: true,
-        user: publicBookingUserWhere(),
-      },
-      select: { id: true, firstName: true, lastName: true },
-    })
+    const doctor = await resolveBookingDoctor(hospital.id, doctorId)
 
     if (!doctor) {
       return NextResponse.json({ error: 'Doctor not found' }, { status: 404 })
@@ -93,7 +85,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
 
     const dayOfWeek = dateObj.getUTCDay()
     const shift = await prisma.staffShift.findUnique({
-      where: { staffId_dayOfWeek: { staffId: doctorId, dayOfWeek } },
+      where: { staffId_dayOfWeek: { staffId: doctor.id, dayOfWeek } },
     })
     const hours = resolveBookingHours(hospital.workingHours, dateObj, shift)
     if (!hours) {
@@ -124,7 +116,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
     const conflicts = await prisma.appointment.findMany({
       where: {
         hospitalId: hospital.id,
-        doctorId,
+        doctorId: doctor.id,
         scheduledDate: dateObj,
         status: { notIn: ['CANCELLED', 'NO_SHOW', 'RESCHEDULED'] },
       },
@@ -179,7 +171,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
         hospitalId: hospital.id,
         appointmentNo: makePublicRecordNumber('APT'),
         patientId: patient.id,
-        doctorId,
+        doctorId: doctor.id,
         scheduledDate: dateObj,
         scheduledTime: time,
         appointmentType: type || 'CONSULTATION',
