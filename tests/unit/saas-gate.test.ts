@@ -169,6 +169,14 @@ describe('server request gate', () => {
       ).response?.status
     ).toBe(423)
   })
+  it('lets the booking page read the clinic bot name without signing in', async () => {
+    mocks.hospital.mockResolvedValue({ id: 'clinic-a' })
+    mocks.access.mockResolvedValue({ ...policy, modules: [...policy.modules, 'portal'] })
+    const result = await evaluateSaaSGate(
+      new NextRequest('https://clinic.test/api/public/clinic-a/telegram')
+    )
+    expect(result.response).toBeUndefined()
+  })
   it('keeps source modules enforced for reports', async () => {
     mocks.access.mockResolvedValue({ ...policy, modules: [...policy.modules, 'reports'] })
     expect(

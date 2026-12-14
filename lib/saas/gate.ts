@@ -26,7 +26,7 @@ const RECOVERY = new Set([
 
 async function requestTenant(request: NextRequest): Promise<string | null> {
   const pathname = request.nextUrl.pathname
-  const publicMatch = pathname.match(/^\/api\/public\/([^/]+)\/(book|doctors|slots)$/)
+  const publicMatch = pathname.match(/^\/api\/public\/([^/]+)\/(book|doctors|slots|telegram)$/)
   if (publicMatch) {
     return (
       (await prisma.hospital.findUnique({ where: { slug: publicMatch[1] }, select: { id: true } }))
