@@ -41,14 +41,13 @@ export default function NewPatientPage() {
   const isBtfana = useBtfanaClinic()
   // Clinics with the HMS module must record age and sex: the Ministry reports are grouped by both.
   const ageRequired = useTenantAccess()?.modules.includes('hms' as never) === true
-  // btFana registers only the essentials (no birth date, blood group, email, emergency contact...).
-  const slim = isBtfana === true
   // Good News registers without alternate phone, email, region and postal code.
   const goodNews = useClinicMatch(isGoodNewsClinicName)
   const lean = goodNews === true
-  // Melody records age and gender but not birth date or blood group.
+  // btFana and Melody register only the essentials (phone and address; no birth date, blood group,
+  // email, emergency contact...).
   const melody = useClinicMatch(isMelodyClinicName)
-  const hideBirthAndBlood = slim || melody === true
+  const slim = isBtfana === true || melody === true
 
   const [form, setForm] = useState({
     firstName: '',
@@ -204,7 +203,7 @@ export default function NewPatientPage() {
                   required
                 />
               </div>
-              {!hideBirthAndBlood && (
+              {!slim && (
                 <div className="space-y-2">
                   <Label htmlFor="dateOfBirth">Date of Birth</Label>
                   <Input
@@ -241,7 +240,7 @@ export default function NewPatientPage() {
                   </SelectContent>
                 </Select>
               </div>
-              {!hideBirthAndBlood && (
+              {!slim && (
                 <div className="space-y-2">
                   <Label htmlFor="bloodGroup">Blood Group</Label>
                   <Select

@@ -3,6 +3,8 @@
 import { useState, useEffect, use } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { useClinicMatch } from '@/hooks/use-clinic-match'
+import { isMelodyClinicName } from '@/lib/clinic-flags'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -60,6 +62,8 @@ interface Appointment {
 }
 
 export default function EditAppointmentPage({ params }: { params: Promise<{ id: string }> }) {
+  // Melody does not use priority, chair number or chief complaint on appointments.
+  const isMelody = useClinicMatch(isMelodyClinicName) === true
   const { id } = use(params)
   const router = useRouter()
 
@@ -411,46 +415,52 @@ export default function EditAppointmentPage({ params }: { params: Promise<{ id: 
                   </Select>
                 </div>
 
-                <div className="space-y-2">
-                  <Label>Priority</Label>
-                  <Select value={priority} onValueChange={setPriority}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="LOW">Low</SelectItem>
-                      <SelectItem value="NORMAL">Normal</SelectItem>
-                      <SelectItem value="HIGH">High</SelectItem>
-                      <SelectItem value="URGENT">Urgent</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+                {!isMelody && (
+                  <div className="space-y-2">
+                    <Label>Priority</Label>
+                    <Select value={priority} onValueChange={setPriority}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="LOW">Low</SelectItem>
+                        <SelectItem value="NORMAL">Normal</SelectItem>
+                        <SelectItem value="HIGH">High</SelectItem>
+                        <SelectItem value="URGENT">Urgent</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
 
-                <div className="space-y-2">
-                  <Label>Chair Number</Label>
-                  <Select value={chairNumber} onValueChange={setChairNumber}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select chair" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">Not assigned</SelectItem>
-                      <SelectItem value="1">Chair 1</SelectItem>
-                      <SelectItem value="2">Chair 2</SelectItem>
-                      <SelectItem value="3">Chair 3</SelectItem>
-                      <SelectItem value="4">Chair 4</SelectItem>
-                      <SelectItem value="5">Chair 5</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+                {!isMelody && (
+                  <div className="space-y-2">
+                    <Label>Chair Number</Label>
+                    <Select value={chairNumber} onValueChange={setChairNumber}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select chair" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Not assigned</SelectItem>
+                        <SelectItem value="1">Chair 1</SelectItem>
+                        <SelectItem value="2">Chair 2</SelectItem>
+                        <SelectItem value="3">Chair 3</SelectItem>
+                        <SelectItem value="4">Chair 4</SelectItem>
+                        <SelectItem value="5">Chair 5</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
 
-                <div className="space-y-2 md:col-span-3">
-                  <Label>Chief Complaint</Label>
-                  <Input
-                    placeholder="Patient's main concern or reason for visit"
-                    value={chiefComplaint}
-                    onChange={(e) => setChiefComplaint(e.target.value)}
-                  />
-                </div>
+                {!isMelody && (
+                  <div className="space-y-2 md:col-span-3">
+                    <Label>Chief Complaint</Label>
+                    <Input
+                      placeholder="Patient's main concern or reason for visit"
+                      value={chiefComplaint}
+                      onChange={(e) => setChiefComplaint(e.target.value)}
+                    />
+                  </div>
+                )}
 
                 <div className="space-y-2 md:col-span-3">
                   <Label>Notes</Label>

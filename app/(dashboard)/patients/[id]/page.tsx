@@ -24,6 +24,9 @@ import { useLanguage } from '@/lib/i18n'
 import { getCurrentUser } from '@/lib/api-client'
 import { useTenantAccess } from '@/components/saas/tenant-access'
 import { useBtfanaClinic } from '@/hooks/use-btfana-clinic'
+import { useClinicMatch } from '@/hooks/use-clinic-match'
+import { XrayImages } from '@/components/xray/xray-images'
+import { isMelodyClinicName } from '@/lib/clinic-flags'
 import { useGoldenClinic } from '@/hooks/use-golden-clinic'
 import { GoldenAssessmentsSection } from '@/components/patients/golden-assessments'
 import { FollowUpNotesSection } from '@/components/patients/golden-follow-ups'
@@ -88,7 +91,7 @@ type PatientRecall = {
   returnedAt?: string | null
 }
 
-/** Registration details btFana does not collect or show. */
+/** Registration details btFana and Melody do not collect or show. */
 const BTFANA_HIDDEN_DETAILS = ['Birthday', 'Street address', 'City', 'ZIP code']
 
 export default function PatientDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -97,6 +100,7 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
   const { t } = useLanguage()
   const access = useTenantAccess()
   const isBtfana = useBtfanaClinic()
+  const isMelody = useClinicMatch(isMelodyClinicName)
   const isGolden = useGoldenClinic()
   const [assessmentOpen, setAssessmentOpen] = useState(false)
   const [assessmentRefresh, setAssessmentRefresh] = useState(0)
@@ -316,7 +320,8 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
                 ]
                   .filter(
                     ([label]) =>
-                      isBtfana === false || !BTFANA_HIDDEN_DETAILS.includes(label as string)
+                      (isBtfana === false && isMelody === false) ||
+                      !BTFANA_HIDDEN_DETAILS.includes(label as string)
                   )
                   .map(([label, value]) => (
                     <div key={label} className="border-b border-slate-100 pb-4">
@@ -328,6 +333,8 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
                   ))}
               </div>
             </section>
+
+            {isMelody === true && <XrayImages patientId={patient.id} />}
 
             {isGolden === true && (
               <GoldenAssessmentsSection

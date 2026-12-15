@@ -65,4 +65,32 @@ describe('patient forms by clinic', () => {
     await waitFor(() => expect(screen.getByLabelText('Date of Birth')).toBeInTheDocument())
     expect(screen.getByText('Blood Group')).toBeInTheDocument()
   })
+
+  const hidden = [
+    'Alternate Phone',
+    'Email',
+    'City',
+    'Region',
+    'Postal Code',
+    'Emergency Contact',
+    'Date of Birth',
+    'Blood Group',
+  ]
+
+  it('Melody registers with phone and address only, and no emergency contact', async () => {
+    clinicNamed('Melody Special Dental Clinic')
+    render(<NewPatientPage />)
+    expect(await screen.findByLabelText('Phone *')).toBeInTheDocument()
+    expect(screen.getByLabelText('Address')).toBeInTheDocument()
+    for (const label of hidden) expect(screen.queryByText(label)).not.toBeInTheDocument()
+  })
+
+  it('Melody edit form drops the same contact fields and the emergency card', async () => {
+    clinicNamed('Melody Special Dental Clinic')
+    render(<EditPatientPage />)
+    expect(await screen.findByLabelText('Phone *')).toBeInTheDocument()
+    expect(screen.getByLabelText('Address')).toBeInTheDocument()
+    for (const label of [...hidden, 'State', 'Pincode'])
+      expect(screen.queryByText(label)).not.toBeInTheDocument()
+  })
 })

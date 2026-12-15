@@ -1,5 +1,8 @@
 'use client'
 
+import { useClinicMatch } from '@/hooks/use-clinic-match'
+import { isMelodyClinicName } from '@/lib/clinic-flags'
+import { XrayImages } from '@/components/xray/xray-images'
 import { useState, useEffect, use } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -124,6 +127,7 @@ interface Treatment {
 export default function TreatmentDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const router = useRouter()
+  const isMelody = useClinicMatch(isMelodyClinicName) === true
   const [treatment, setTreatment] = useState<Treatment | null>(null)
   const [loading, setLoading] = useState(true)
   const [completeDialogOpen, setCompleteDialogOpen] = useState(false)
@@ -534,6 +538,9 @@ export default function TreatmentDetailPage({ params }: { params: Promise<{ id: 
                 )}
             </CardContent>
           </Card>
+
+          {/* X-ray images (Melody) */}
+          {isMelody && <XrayImages patientId={treatment.patient.id} treatmentId={treatment.id} />}
 
           {/* Pre/Post Instructions */}
           {(treatment.procedure.preInstructions || treatment.procedure.postInstructions) && (
