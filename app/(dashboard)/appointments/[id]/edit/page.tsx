@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ArrowLeft, Calendar, Clock, User, Check, Loader2, Save } from 'lucide-react'
-import { formatTime, formatDate } from '@/lib/appointment-utils'
+import { formatEthiopianTime, formatTime, formatDate } from '@/lib/appointment-utils'
 
 interface Doctor {
   id: string
@@ -62,7 +62,7 @@ interface Appointment {
 }
 
 export default function EditAppointmentPage({ params }: { params: Promise<{ id: string }> }) {
-  // Melody does not use priority, chair number or chief complaint on appointments.
+  // Melody does not use priority, chair number or chief complaint, and reads times on the Ethiopian clock.
   const isMelody = useClinicMatch(isMelodyClinicName) === true
   const { id } = use(params)
   const router = useRouter()
@@ -380,7 +380,7 @@ export default function EditAppointmentPage({ params }: { params: Promise<{ id: 
                         onClick={() => setSelectedTime(slot.time)}
                       >
                         {selectedTime === slot.time && <Check className="mr-1 h-3 w-3" />}
-                        {formatTime(slot.time)}
+                        {isMelody ? formatEthiopianTime(slot.time) : formatTime(slot.time)}
                       </Button>
                     ))}
                   </div>

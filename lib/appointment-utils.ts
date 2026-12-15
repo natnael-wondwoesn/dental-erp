@@ -107,6 +107,18 @@ export function formatTime(time: string): string {
   return `${displayHours}:${String(minutes).padStart(2, '0')} ${period}`
 }
 
+/**
+ * The traditional Ethiopian clock, which starts the day at 6:00 am: 9:30 am reads 3:30 ጠዋት and
+ * 8:00 pm reads 2:00 ማታ. Periods: ጠዋት morning (6 am-noon), ቀን daytime (noon-6 pm), ማታ evening
+ * (6 pm-midnight), ሌሊት night (midnight-6 am).
+ */
+export function formatEthiopianTime(time: string): string {
+  const [hours, minutes] = time.split(':').map(Number)
+  const hour = (((hours - 6) % 12) + 12) % 12 || 12
+  const period = hours < 6 ? 'ሌሊት' : hours < 12 ? 'ጠዋት' : hours < 18 ? 'ቀን' : 'ማታ'
+  return `${hour}:${String(minutes).padStart(2, '0')} ${period}`
+}
+
 // Format date for display
 export function formatDate(date: Date | string): string {
   const d = new Date(date)
