@@ -5,7 +5,7 @@ import { useTenantAccess } from '@/components/saas/tenant-access'
 import { requiredAge, requiredGender } from '@/lib/hms/registration'
 import { useBtfanaClinic } from '@/hooks/use-btfana-clinic'
 import { useClinicMatch } from '@/hooks/use-clinic-match'
-import { isGoodNewsClinicName } from '@/lib/clinic-flags'
+import { isGoodNewsClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
@@ -46,6 +46,9 @@ export default function NewPatientPage() {
   // Good News registers without alternate phone, email, region and postal code.
   const goodNews = useClinicMatch(isGoodNewsClinicName)
   const lean = goodNews === true
+  // Melody records age and gender but not birth date or blood group.
+  const melody = useClinicMatch(isMelodyClinicName)
+  const hideBirthAndBlood = slim || melody === true
 
   const [form, setForm] = useState({
     firstName: '',
@@ -170,7 +173,7 @@ export default function NewPatientPage() {
         </div>
       </div>
 
-      {isBtfana === null || goodNews === null ? (
+      {isBtfana === null || goodNews === null || melody === null ? (
         <div className="h-64" />
       ) : (
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -201,7 +204,7 @@ export default function NewPatientPage() {
                   required
                 />
               </div>
-              {!slim && (
+              {!hideBirthAndBlood && (
                 <div className="space-y-2">
                   <Label htmlFor="dateOfBirth">Date of Birth</Label>
                   <Input
@@ -238,7 +241,7 @@ export default function NewPatientPage() {
                   </SelectContent>
                 </Select>
               </div>
-              {!slim && (
+              {!hideBirthAndBlood && (
                 <div className="space-y-2">
                   <Label htmlFor="bloodGroup">Blood Group</Label>
                   <Select

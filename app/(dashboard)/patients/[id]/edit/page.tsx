@@ -18,6 +18,8 @@ import {
 import { useToast } from '@/hooks/use-toast'
 import { ArrowLeft, Loader2, Save } from 'lucide-react'
 import { useBtfanaClinic } from '@/hooks/use-btfana-clinic'
+import { useClinicMatch } from '@/hooks/use-clinic-match'
+import { isMelodyClinicName } from '@/lib/clinic-flags'
 
 const BLOOD_GROUPS = [
   { value: 'A_POSITIVE', label: 'A+' },
@@ -38,6 +40,8 @@ export default function EditPatientPage() {
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const isBtfana = useBtfanaClinic()
+  // Melody records age and gender but not birth date or blood group.
+  const melody = useClinicMatch(isMelodyClinicName)
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null)
 
   useEffect(() => {
@@ -194,7 +198,7 @@ export default function EditPatientPage() {
     )
   }
 
-  if (loading || isBtfana === null || (isBtfana && isAdmin === null)) {
+  if (loading || isBtfana === null || melody === null || (isBtfana && isAdmin === null)) {
     return (
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
@@ -244,15 +248,17 @@ export default function EditPatientPage() {
                 required
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="dateOfBirth">Date of Birth</Label>
-              <Input
-                id="dateOfBirth"
-                type="date"
-                value={form.dateOfBirth}
-                onChange={(e) => updateField('dateOfBirth', e.target.value)}
-              />
-            </div>
+            {melody !== true && (
+              <div className="space-y-2">
+                <Label htmlFor="dateOfBirth">Date of Birth</Label>
+                <Input
+                  id="dateOfBirth"
+                  type="date"
+                  value={form.dateOfBirth}
+                  onChange={(e) => updateField('dateOfBirth', e.target.value)}
+                />
+              </div>
+            )}
             <div className="space-y-2">
               <Label htmlFor="age">Age</Label>
               <Input
@@ -278,21 +284,23 @@ export default function EditPatientPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="bloodGroup">Blood Group</Label>
-              <Select value={form.bloodGroup} onValueChange={(v) => updateField('bloodGroup', v)}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select blood group" />
-                </SelectTrigger>
-                <SelectContent>
-                  {BLOOD_GROUPS.map((bg) => (
-                    <SelectItem key={bg.value} value={bg.value}>
-                      {bg.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            {melody !== true && (
+              <div className="space-y-2">
+                <Label htmlFor="bloodGroup">Blood Group</Label>
+                <Select value={form.bloodGroup} onValueChange={(v) => updateField('bloodGroup', v)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select blood group" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {BLOOD_GROUPS.map((bg) => (
+                      <SelectItem key={bg.value} value={bg.value}>
+                        {bg.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
           </CardContent>
         </Card>
 
