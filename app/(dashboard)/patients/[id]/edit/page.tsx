@@ -18,6 +18,8 @@ import {
 import { useToast } from '@/hooks/use-toast'
 import { ArrowLeft, Loader2, Save } from 'lucide-react'
 import { useBtfanaClinic } from '@/hooks/use-btfana-clinic'
+import { useClinicMatch } from '@/hooks/use-clinic-match'
+import { isMelodyClinicName } from '@/lib/clinic-flags'
 
 const BLOOD_GROUPS = [
   { value: 'A_POSITIVE', label: 'A+' },
@@ -38,6 +40,8 @@ export default function EditPatientPage() {
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const isBtfana = useBtfanaClinic()
+  // Melody records age and gender but not birth date or blood group.
+  const melody = useClinicMatch(isMelodyClinicName)
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null)
 
   useEffect(() => {
@@ -194,7 +198,7 @@ export default function EditPatientPage() {
     )
   }
 
-  if (loading || isBtfana === null || (isBtfana && isAdmin === null)) {
+  if (loading || isBtfana === null || melody === null || (isBtfana && isAdmin === null)) {
     return (
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
@@ -244,15 +248,17 @@ export default function EditPatientPage() {
                 required
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="dateOfBirth">Date of Birth</Label>
-              <Input
-                id="dateOfBirth"
-                type="date"
-                value={form.dateOfBirth}
-                onChange={(e) => updateField('dateOfBirth', e.target.value)}
-              />
-            </div>
+            {melody !== true && (
+              <div className="space-y-2">
+                <Label htmlFor="dateOfBirth">Date of Birth</Label>
+                <Input
+                  id="dateOfBirth"
+                  type="date"
+                  value={form.dateOfBirth}
+                  onChange={(e) => updateField('dateOfBirth', e.target.value)}
+                />
+              </div>
+            )}
             <div className="space-y-2">
               <Label htmlFor="age">Age</Label>
               <Input
@@ -278,21 +284,23 @@ export default function EditPatientPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="bloodGroup">Blood Group</Label>
-              <Select value={form.bloodGroup} onValueChange={(v) => updateField('bloodGroup', v)}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select blood group" />
-                </SelectTrigger>
-                <SelectContent>
-                  {BLOOD_GROUPS.map((bg) => (
-                    <SelectItem key={bg.value} value={bg.value}>
-                      {bg.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            {melody !== true && (
+              <div className="space-y-2">
+                <Label htmlFor="bloodGroup">Blood Group</Label>
+                <Select value={form.bloodGroup} onValueChange={(v) => updateField('bloodGroup', v)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select blood group" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {BLOOD_GROUPS.map((bg) => (
+                      <SelectItem key={bg.value} value={bg.value}>
+                        {bg.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -313,25 +321,29 @@ export default function EditPatientPage() {
                 required
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="alternatePhone">Alternate Phone</Label>
-              <Input
-                id="alternatePhone"
-                value={form.alternatePhone}
-                onChange={(e) => updateField('alternatePhone', e.target.value)}
-                placeholder="Alternate phone number"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                value={form.email}
-                onChange={(e) => updateField('email', e.target.value)}
-                placeholder="Enter email address"
-              />
-            </div>
+            {melody !== true && (
+              <div className="space-y-2">
+                <Label htmlFor="alternatePhone">Alternate Phone</Label>
+                <Input
+                  id="alternatePhone"
+                  value={form.alternatePhone}
+                  onChange={(e) => updateField('alternatePhone', e.target.value)}
+                  placeholder="Alternate phone number"
+                />
+              </div>
+            )}
+            {melody !== true && (
+              <div className="space-y-2">
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  value={form.email}
+                  onChange={(e) => updateField('email', e.target.value)}
+                  placeholder="Enter email address"
+                />
+              </div>
+            )}
             <div className="space-y-2 md:col-span-2 lg:col-span-3">
               <Label htmlFor="address">Address</Label>
               <Textarea
@@ -342,33 +354,39 @@ export default function EditPatientPage() {
                 rows={2}
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="city">City</Label>
-              <Input
-                id="city"
-                value={form.city}
-                onChange={(e) => updateField('city', e.target.value)}
-                placeholder="City"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="state">State</Label>
-              <Input
-                id="state"
-                value={form.state}
-                onChange={(e) => updateField('state', e.target.value)}
-                placeholder="State"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="pincode">Pincode</Label>
-              <Input
-                id="pincode"
-                value={form.pincode}
-                onChange={(e) => updateField('pincode', e.target.value)}
-                placeholder="Pincode"
-              />
-            </div>
+            {melody !== true && (
+              <div className="space-y-2">
+                <Label htmlFor="city">City</Label>
+                <Input
+                  id="city"
+                  value={form.city}
+                  onChange={(e) => updateField('city', e.target.value)}
+                  placeholder="City"
+                />
+              </div>
+            )}
+            {melody !== true && (
+              <div className="space-y-2">
+                <Label htmlFor="state">State</Label>
+                <Input
+                  id="state"
+                  value={form.state}
+                  onChange={(e) => updateField('state', e.target.value)}
+                  placeholder="State"
+                />
+              </div>
+            )}
+            {melody !== true && (
+              <div className="space-y-2">
+                <Label htmlFor="pincode">Pincode</Label>
+                <Input
+                  id="pincode"
+                  value={form.pincode}
+                  onChange={(e) => updateField('pincode', e.target.value)}
+                  placeholder="Pincode"
+                />
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -411,41 +429,43 @@ export default function EditPatientPage() {
         </Card>
 
         {/* Emergency Contact */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Emergency Contact</CardTitle>
-            <CardDescription>Emergency contact information</CardDescription>
-          </CardHeader>
-          <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="emergencyContactName">Contact Name</Label>
-              <Input
-                id="emergencyContactName"
-                value={form.emergencyContactName}
-                onChange={(e) => updateField('emergencyContactName', e.target.value)}
-                placeholder="Emergency contact name"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="emergencyContactPhone">Contact Phone</Label>
-              <Input
-                id="emergencyContactPhone"
-                value={form.emergencyContactPhone}
-                onChange={(e) => updateField('emergencyContactPhone', e.target.value)}
-                placeholder="Emergency contact phone"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="emergencyContactRelation">Relation</Label>
-              <Input
-                id="emergencyContactRelation"
-                value={form.emergencyContactRelation}
-                onChange={(e) => updateField('emergencyContactRelation', e.target.value)}
-                placeholder="e.g. Spouse, Parent"
-              />
-            </div>
-          </CardContent>
-        </Card>
+        {melody !== true && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Emergency Contact</CardTitle>
+              <CardDescription>Emergency contact information</CardDescription>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="emergencyContactName">Contact Name</Label>
+                <Input
+                  id="emergencyContactName"
+                  value={form.emergencyContactName}
+                  onChange={(e) => updateField('emergencyContactName', e.target.value)}
+                  placeholder="Emergency contact name"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="emergencyContactPhone">Contact Phone</Label>
+                <Input
+                  id="emergencyContactPhone"
+                  value={form.emergencyContactPhone}
+                  onChange={(e) => updateField('emergencyContactPhone', e.target.value)}
+                  placeholder="Emergency contact phone"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="emergencyContactRelation">Relation</Label>
+                <Input
+                  id="emergencyContactRelation"
+                  value={form.emergencyContactRelation}
+                  onChange={(e) => updateField('emergencyContactRelation', e.target.value)}
+                  placeholder="e.g. Spouse, Parent"
+                />
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Submit */}
         <div className="flex justify-end gap-3">

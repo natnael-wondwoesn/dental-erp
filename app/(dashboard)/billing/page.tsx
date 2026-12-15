@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useClinicMatch } from '@/hooks/use-clinic-match'
+import { isMelodyClinicName } from '@/lib/clinic-flags'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -84,6 +86,8 @@ interface PlanSummary {
 
 export default function BillingPage() {
   const { t } = useLanguage()
+  // Melody has no insurance claims, providers or pre-authorizations.
+  const isMelody = useClinicMatch(isMelodyClinicName) === true
   const [loading, setLoading] = useState(true)
   const [data, setData] = useState<SummaryData | null>(null)
   const [datePreset, setDatePreset] = useState('this_month')
@@ -425,24 +429,28 @@ export default function BillingPage() {
                 {t('Payment Plans')}
               </Button>
             </Link>
-            <Link href="/billing/insurance" className="block">
-              <Button variant="outline" className="w-full justify-start">
-                <Shield className="h-4 w-4 mr-2" />
-                {t('Insurance Claims')}
-              </Button>
-            </Link>
-            <Link href="/billing/insurance/providers" className="block">
-              <Button variant="outline" className="w-full justify-start">
-                <Shield className="h-4 w-4 mr-2" />
-                {t('Insurance Providers')}
-              </Button>
-            </Link>
-            <Link href="/billing/insurance/pre-auth" className="block">
-              <Button variant="outline" className="w-full justify-start">
-                <FileText className="h-4 w-4 mr-2" />
-                {t('Pre-Authorizations')}
-              </Button>
-            </Link>
+            {!isMelody && (
+              <>
+                <Link href="/billing/insurance" className="block">
+                  <Button variant="outline" className="w-full justify-start">
+                    <Shield className="h-4 w-4 mr-2" />
+                    {t('Insurance Claims')}
+                  </Button>
+                </Link>
+                <Link href="/billing/insurance/providers" className="block">
+                  <Button variant="outline" className="w-full justify-start">
+                    <Shield className="h-4 w-4 mr-2" />
+                    {t('Insurance Providers')}
+                  </Button>
+                </Link>
+                <Link href="/billing/insurance/pre-auth" className="block">
+                  <Button variant="outline" className="w-full justify-start">
+                    <FileText className="h-4 w-4 mr-2" />
+                    {t('Pre-Authorizations')}
+                  </Button>
+                </Link>
+              </>
+            )}
             <Link href="/billing/reports" className="block">
               <Button variant="outline" className="w-full justify-start">
                 <BarChart3 className="h-4 w-4 mr-2" />

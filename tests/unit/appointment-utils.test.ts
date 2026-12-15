@@ -3,6 +3,7 @@ import {
   appointmentStatusConfig,
   appointmentTypeConfig,
   priorityConfig,
+  formatEthiopianTime,
   formatTime,
   formatDate,
   formatDateForApi,
@@ -222,5 +223,23 @@ describe('Appointment Utils - Status Color Consistency', () => {
   it('should use muted/neutral colors for neutral statuses', () => {
     expect(appointmentStatusConfig.CANCELLED.color).toContain('muted')
     expect(priorityConfig.LOW.color).toContain('muted')
+  })
+})
+
+describe('Appointment Utils - formatEthiopianTime', () => {
+  it.each([
+    ['09:30', '3:30 ጠዋት'], // clinic opening
+    ['06:00', '12:00 ጠዋት'], // the Ethiopian day starts at 6 am
+    ['11:59', '5:59 ጠዋት'],
+    ['12:00', '6:00 ቀን'], // noon
+    ['13:00', '7:00 ቀን'],
+    ['17:30', '11:30 ቀን'],
+    ['18:00', '12:00 ማታ'],
+    ['20:00', '2:00 ማታ'], // last slot
+    ['23:30', '5:30 ማታ'],
+    ['00:00', '6:00 ሌሊት'], // midnight
+    ['05:30', '11:30 ሌሊት'],
+  ])('shows %s as %s', (time, expected) => {
+    expect(formatEthiopianTime(time)).toBe(expected)
   })
 })

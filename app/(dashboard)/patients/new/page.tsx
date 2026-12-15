@@ -5,7 +5,7 @@ import { useTenantAccess } from '@/components/saas/tenant-access'
 import { requiredAge, requiredGender } from '@/lib/hms/registration'
 import { useBtfanaClinic } from '@/hooks/use-btfana-clinic'
 import { useClinicMatch } from '@/hooks/use-clinic-match'
-import { isGoodNewsClinicName } from '@/lib/clinic-flags'
+import { isGoodNewsClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
@@ -41,11 +41,13 @@ export default function NewPatientPage() {
   const isBtfana = useBtfanaClinic()
   // Clinics with the HMS module must record age and sex: the Ministry reports are grouped by both.
   const ageRequired = useTenantAccess()?.modules.includes('hms' as never) === true
-  // btFana registers only the essentials (no birth date, blood group, email, emergency contact...).
-  const slim = isBtfana === true
   // Good News registers without alternate phone, email, region and postal code.
   const goodNews = useClinicMatch(isGoodNewsClinicName)
   const lean = goodNews === true
+  // btFana and Melody register only the essentials (phone and address; no birth date, blood group,
+  // email, emergency contact...).
+  const melody = useClinicMatch(isMelodyClinicName)
+  const slim = isBtfana === true || melody === true
 
   const [form, setForm] = useState({
     firstName: '',
@@ -170,7 +172,7 @@ export default function NewPatientPage() {
         </div>
       </div>
 
-      {isBtfana === null || goodNews === null ? (
+      {isBtfana === null || goodNews === null || melody === null ? (
         <div className="h-64" />
       ) : (
         <form onSubmit={handleSubmit} className="space-y-6">
