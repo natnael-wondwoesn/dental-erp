@@ -34,7 +34,8 @@ export function MobileSidebar({
     role,
     isPlatformOwner,
     isPlatformControlPlane,
-    access?.modules
+    access?.modules,
+    hospitalName
   )
   const { mobileOpen, setMobileOpen } = useSidebar()
   const { t } = useLanguage()

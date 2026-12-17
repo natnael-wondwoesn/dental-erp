@@ -5,6 +5,8 @@ import {
   isReceptionFormsPath,
   isDrAddisClinicName,
   isReceptionFormsClinicName,
+  isRestrictedReception,
+  isRestrictedReceptionApiPath,
   isMelodyClinicName,
 } from '@/lib/clinic-flags'
 
@@ -67,5 +69,47 @@ describe('isReceptionFormsClinicName', () => {
     expect(isReceptionFormsClinicName('Melody Special Dental Clinic')).toBe(true)
     expect(isReceptionFormsClinicName('Good News Dental Clinic')).toBe(true)
     expect(isReceptionFormsClinicName('D/R Abiy Special Dental Clinic')).toBe(false)
+  })
+})
+
+describe('Dr Addis restricted reception', () => {
+  it('applies to the receptionist of Dr Addis only', () => {
+    expect(isRestrictedReception('RECEPTIONIST', 'Dr Addis Speciality Clinic')).toBe(true)
+    expect(isRestrictedReception('ADMIN', 'Dr Addis Speciality Clinic')).toBe(false)
+    expect(isRestrictedReception('RECEPTIONIST', 'Melody Special Dental Clinic')).toBe(false)
+  })
+
+  it('closes the APIs of modules she has no screen for and keeps the rest open', () => {
+    for (const closed of [
+      '/api/braces',
+      '/api/braces/media/1',
+      '/api/crm/leads',
+      '/api/communications/sms',
+      '/api/loyalty',
+      '/api/ai/analyze',
+      '/api/reports/x',
+      '/api/lab-orders',
+      '/api/patients/p1/braces',
+      '/api/patients/p1/clinical-chart/c1/print',
+    ])
+      expect(isRestrictedReceptionApiPath(closed)).toBe(true)
+    for (const open of [
+      '/api/patients',
+      '/api/patients/p1',
+      '/api/patients/p1/recalls',
+      '/api/appointments',
+      '/api/appointments/waitlist',
+      '/api/invoices/i1/payments',
+      '/api/payment-plans',
+      '/api/billing/reports',
+      '/api/clinical-forms/medical-certificates/1/email',
+      '/api/prescriptions/1/print',
+      '/api/staff',
+      '/api/procedures',
+      '/api/medications',
+      '/api/auth/me',
+      '/api/braceshare',
+    ])
+      expect(isRestrictedReceptionApiPath(open)).toBe(false)
   })
 })

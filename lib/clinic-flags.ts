@@ -40,3 +40,34 @@ export function isReceptionFormsClinicName(name: string | null | undefined): boo
 export function isDrAddisClinicName(name: string | null | undefined): boolean {
   return /\bd\/?r\.?\s+addis\b/i.test(name ?? '')
 }
+
+/** Dr Addis reception works with patients, appointments, forms and billing only. */
+export function isRestrictedReception(
+  role: string | undefined,
+  clinicName: string | null | undefined
+): boolean {
+  return role === 'RECEPTIONIST' && isDrAddisClinicName(clinicName)
+}
+
+/** First path segments a restricted receptionist may open (the sidebar shows exactly these, plus the shared pages). */
+export const RESTRICTED_RECEPTION_SEGMENTS: ReadonlySet<string> = new Set([
+  'dashboard',
+  'patients',
+  'appointments',
+  'forms',
+  'billing',
+  'notifications',
+  'search',
+])
+
+/**
+ * API areas a restricted receptionist must not call: the modules she has no screen for. A deny-list on
+ * purpose, so everything the allowed screens call behind the scenes (staff lists, procedures, uploads) keeps
+ * working.
+ */
+const RESTRICTED_RECEPTION_API =
+  /^\/api\/(?:braces|crm|communications|loyalty|referrals|memberships|video|ai|data-import|staff-invites|lab-orders|lab-vendors|inventory|sterilization|devices|finance|reports)(?:\/|$)|^\/api\/patients\/[^/]+\/(?:braces|clinical-chart)(?:\/|$)/
+
+export function isRestrictedReceptionApiPath(path: string): boolean {
+  return RESTRICTED_RECEPTION_API.test(path.split('?')[0])
+}

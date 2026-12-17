@@ -140,6 +140,8 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const requestHeaders = new Headers(request.headers)
   requestHeaders.delete('x-dental-saas-policy')
   requestHeaders.set('x-sunny-smile-request-method', request.method)
+  // Trusted copy of the path (any client-supplied value is overwritten) for per-role API limits in api-helpers.
+  requestHeaders.set('x-sunny-smile-request-path', request.nextUrl.pathname)
   if (getProductTier() === 'full') {
     if (isPlatformControlPlane()) {
       if (request.nextUrl.pathname === '/' || request.nextUrl.pathname === '/dashboard') {

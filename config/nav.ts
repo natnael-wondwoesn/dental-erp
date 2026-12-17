@@ -40,6 +40,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { ProductTier } from '@/lib/product-tier'
+import { isRestrictedReception, RESTRICTED_RECEPTION_SEGMENTS } from '@/lib/clinic-flags'
 import { modulesForPath, type ModuleId } from '@/lib/saas/catalog'
 
 export interface NavItem {
@@ -458,8 +459,10 @@ export function getNavigationForRole(
   role: string,
   isPlatformOwner = false,
   isPlatformControlPlane = false,
-  modules?: readonly ModuleId[]
+  modules?: readonly ModuleId[],
+  clinicName?: string | null
 ): NavSection[] {
+  const restricted = isRestrictedReception(role, clinicName)
   return navigation
     .map((section) => ({
       ...section,
@@ -468,6 +471,7 @@ export function getNavigationForRole(
           (item) =>
             (!item.roles || item.roles.includes(role)) &&
             (!item.platformOwnerOnly || isPlatformOwner) &&
+            (!restricted || RESTRICTED_RECEPTION_SEGMENTS.has(firstSegment(item.href))) &&
             (!isPlatformControlPlane || item.platformOwnerOnly) &&
             (!modules ||
               item.platformOwnerOnly ||
@@ -520,8 +524,14 @@ export function allowedSegmentsForRole(role: string): Set<string> {
 }
 
 /** Page-level guard that mirrors the sidebar so hidden modules are not reachable by URL or tile. */
-export function isPathAllowedForRole(role: string, path: string): boolean {
+export function isPathAllowedForRole(
+  role: string,
+  path: string,
+  clinicName?: string | null
+): boolean {
   if (role === 'ADMIN') return true
   if (path === '/settings/password') return true
+  if (isRestrictedReception(role, clinicName))
+    return RESTRICTED_RECEPTION_SEGMENTS.has(firstSegment(path))
   return allowedSegmentsForRole(role).has(firstSegment(path))
 }

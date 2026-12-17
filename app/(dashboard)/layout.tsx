@@ -31,7 +31,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       } else if (
         !user.isPlatformOwner &&
         !user.isPlatformControlPlane &&
-        !isPathAllowedForRole(user.roles[0] || '', pathname) &&
+        !isPathAllowedForRole(user.roles[0] || '', pathname, user.clinicName) &&
         !isReceptionFormsPath(user.roles[0], user.clinicName, pathname)
       ) {
         router.replace('/dashboard')
@@ -62,7 +62,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       >
         <TenantWorkspace>
           {identity.saas && ['/dashboard', '/doctor/dashboard'].includes(pathname) ? (
-            <ModularDashboard role={identity.roles[0]} />
+            <ModularDashboard role={identity.roles[0]} clinicName={identity.clinicName} />
           ) : (
             children
           )}

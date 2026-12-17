@@ -6,6 +6,7 @@ import { auth } from './auth'
 import { prisma } from './prisma'
 import { evaluateApiLicenseGate } from './licensing/api-gate'
 import { randomInt } from 'crypto'
+import { isRestrictedReception, isRestrictedReceptionApiPath } from './clinic-flags'
 
 async function verifiedContext(candidate: any) {
   if (!process.env.SAAS_ENFORCEMENT || process.env.SAAS_ENFORCEMENT === 'disabled') {
@@ -128,6 +129,24 @@ export async function requireAuthAndRole(
     const roleError = requireRole(user.role, allowedRoles)
     if (roleError) {
       return { error: roleError, user: null, hospitalId: null, session: null }
+    }
+  }
+
+  if (user.role === 'RECEPTIONIST') {
+    // Dr Addis reception has no screen for these modules, so their APIs are closed to her too.
+    const path = (await headers()).get('x-sunny-smile-request-path') || ''
+    if (isRestrictedReceptionApiPath(path)) {
+      const clinic = await prisma.hospital.findUnique({
+        where: { id: hospitalId },
+        select: { name: true },
+      })
+      if (isRestrictedReception(user.role, clinic?.name))
+        return {
+          error: NextResponse.json({ error: 'Forbidden' }, { status: 403 }),
+          user: null,
+          hospitalId: null,
+          session: null,
+        }
     }
   }
 

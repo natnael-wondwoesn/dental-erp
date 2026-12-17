@@ -36,7 +36,8 @@ export function Sidebar({
     role,
     isPlatformOwner,
     isPlatformControlPlane,
-    access?.modules
+    access?.modules,
+    hospitalName
   )
   const { isCollapsed, toggleSidebar } = useSidebar()
   const { t } = useLanguage()
