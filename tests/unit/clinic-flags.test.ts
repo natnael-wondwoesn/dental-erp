@@ -4,6 +4,7 @@ import {
   isGoodNewsClinicName,
   isReceptionFormsPath,
   isDrAddisClinicName,
+  isReceptionFormsClinicName,
   isMelodyClinicName,
 } from '@/lib/clinic-flags'
 
@@ -57,5 +58,14 @@ describe('isDrAddisClinicName', () => {
     expect(isDrAddisClinicName('D/R Abiy Special Dental Clinic')).toBe(false)
     expect(isDrAddisClinicName('Addis Dental Clinic')).toBe(false)
     expect(isDrAddisClinicName(undefined)).toBe(false)
+  })
+})
+
+describe('isReceptionFormsClinicName', () => {
+  it('covers Good News, Melody and Dr Addis only', () => {
+    expect(isReceptionFormsClinicName('Dr Addis Speciality Clinic')).toBe(true)
+    expect(isReceptionFormsClinicName('Melody Special Dental Clinic')).toBe(true)
+    expect(isReceptionFormsClinicName('Good News Dental Clinic')).toBe(true)
+    expect(isReceptionFormsClinicName('D/R Abiy Special Dental Clinic')).toBe(false)
   })
 })

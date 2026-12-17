@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { inlineClinicAssets } from '@/lib/clinical-forms/inline-assets'
 import { renderMedicalCertificateHtml } from '@/lib/clinical-forms/medical-certificate'
 import { renderPrescriptionPaperHtml } from '@/lib/clinical-forms/prescription-paper'
 import {
@@ -39,7 +40,7 @@ describe('clinical document renderers', () => {
         expect(html).toContain('ሪቴይነር')
       } else if (template === 'dr-addis-consult-form') {
         expect(html).toContain('Dental Consult  Form')
-        expect(html).toContain('/assets/dr-addis-logo.jpg')
+        expect(html).toContain('/assets/dr-addis-logo.png')
       } else if (template === 'cash-sales-attachment') {
         expect(html).toContain('MRC CFF00006511')
         expect(html).toContain('ATTACHMENT')
@@ -328,5 +329,36 @@ describe('clinical document renderers', () => {
     const other = renderMedicalCertificateHtml(baseCertificate, clinic)
     expect(other).not.toContain('dr-addis')
     expect(other).not.toContain('speciallity')
+  })
+
+  it('stamps the Dr Addis certificate and prescription paper, and no other clinic', () => {
+    const addis = { name: 'Dr Addis Speciality Clinic' }
+    expect(
+      renderMedicalCertificateHtml(baseCertificate, addis).match(/dr-addis-stamp\.png/g)
+    ).toHaveLength(2)
+    expect(renderMedicalCertificateHtml(baseCertificate, clinic)).not.toContain('dr-addis-stamp')
+    const rx = {
+      prescriptionNo: 'RX-1',
+      createdAt: new Date('2026-12-12'),
+      diagnosis: '',
+      patient: { fullName: 'Abebe Kebede', patientId: 'P1' },
+      prescriber: { name: 'Dr X' },
+      medications: [],
+    } as unknown as Parameters<typeof renderPrescriptionPaperHtml>[0]
+    expect(renderPrescriptionPaperHtml(rx, addis)).toContain('dr-addis-stamp.png')
+    expect(renderPrescriptionPaperHtml(rx, clinic)).not.toContain('dr-addis-stamp')
+  })
+
+  it('embeds public/assets images in emailed documents and leaves other sources alone', () => {
+    const html = renderMedicalCertificateHtml(baseCertificate, {
+      name: 'Dr Addis Speciality Clinic',
+    })
+    const mailed = inlineClinicAssets(html)
+    expect(mailed).toContain('src="data:image/png;base64,')
+    expect(mailed).toContain('src="data:image/jpeg;base64,')
+    expect(mailed).not.toContain('src="/assets/')
+    const other =
+      '<img src="/assets/../secret.png"><img src="https://x.test/a.png"><img src="/assets/missing.png">'
+    expect(inlineClinicAssets(other)).toBe(other)
   })
 })

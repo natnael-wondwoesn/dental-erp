@@ -31,9 +31,9 @@ export function isMelodyClinicName(name: string | null | undefined): boolean {
   return /melody/i.test(name ?? '')
 }
 
-/** Clinics whose receptionists prepare medical certificates and prescriptions (Good News, Melody). */
+/** Clinics whose receptionists prepare and email medical certificates and prescriptions (Good News, Melody, Dr Addis). */
 export function isReceptionFormsClinicName(name: string | null | undefined): boolean {
-  return isGoodNewsClinicName(name) || isMelodyClinicName(name)
+  return isGoodNewsClinicName(name) || isMelodyClinicName(name) || isDrAddisClinicName(name)
 }
 
 /** Dr Addis-only printable forms (consult form, medical certificate), by clinic name. */
