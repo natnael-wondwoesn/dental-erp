@@ -351,6 +351,15 @@ describe('clinical document renderers', () => {
     expect(renderPrescriptionPaperHtml(rx, addis)).toContain('dr-addis-stamp.png')
     expect(renderPrescriptionPaperHtml(rx, addis)).toContain('dr-addis-doctor-stamp.png')
     expect(renderPrescriptionPaperHtml(rx, clinic)).not.toContain('dr-addis-stamp')
+    // The stamped doctor is named as prescriber whoever prepared it, and the stamps sit inside the signature block.
+    const paper = renderPrescriptionPaperHtml(rx, addis)
+    expect(paper).toContain('Dr Addisalem Adeyo')
+    expect(paper).not.toContain('Dr X')
+    expect(paper.indexOf('dr-addis-doctor-stamp.png')).toBeGreaterThan(
+      paper.indexOf('class="signatures"')
+    )
+    expect(paper.indexOf('dr-addis-doctor-stamp.png')).toBeLessThan(paper.indexOf('*see overleaf'))
+    expect(renderPrescriptionPaperHtml(rx, clinic)).toContain('Dr X')
   })
 
   it('embeds public/assets images in emailed documents and leaves other sources alone', () => {
