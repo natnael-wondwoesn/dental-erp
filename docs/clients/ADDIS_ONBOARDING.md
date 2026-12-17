@@ -20,7 +20,7 @@ were read as 3,500, 3,000 and 1,500.
 
 Open items: real clinic phone, email, address and opening hours (the site config holds the placeholders
 `+251900000000` and `info@addis.test`); confirm the term and fee; control-site logo upload (the logo is
-`public/assets/dr-addis-logo.jpg`); check both forms against a Word print; the clinic's logo image reads
+`public/assets/dr-addis-logo.png`); check both forms against a Word print; the clinic's logo image reads
 "Dental Cente" as supplied.
 
 - [x] `/api/ready` is 200; `SITE_ID=addis` in `.env`

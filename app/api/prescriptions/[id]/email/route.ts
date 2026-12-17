@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { requireAuthAndRole } from '@/lib/api-helpers'
+import { receptionMayPrepareForms } from '@/lib/clinic-access'
+import { inlineClinicAssets } from '@/lib/clinical-forms/inline-assets'
 import { loadPrescriptionPaper } from '@/lib/clinical-forms/load-prescription-paper'
 import { renderPrescriptionPaperHtml } from '@/lib/clinical-forms/prescription-paper'
 import { emailService } from '@/lib/services/email.service'
@@ -9,9 +11,11 @@ import { resolveClinicName } from '@/lib/branding'
 const schema = z.object({ email: z.email() })
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { error, hospitalId } = await requireAuthAndRole(['ADMIN', 'DOCTOR'])
-  if (error || !hospitalId)
+  const { error, hospitalId, user } = await requireAuthAndRole(['ADMIN', 'DOCTOR', 'RECEPTIONIST'])
+  if (error || !hospitalId || !user)
     return error || NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!(await receptionMayPrepareForms(user.role, hospitalId)))
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   try {
     const { email } = schema.parse(await request.json())
     const { id } = await params
@@ -27,7 +31,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       attachments: [
         {
           filename: `${paper.data.prescriptionNo}.html`,
-          content: html,
+          content: inlineClinicAssets(html),
           contentType: 'text/html; charset=utf-8',
         },
       ],

@@ -2,7 +2,7 @@
   "clinic": {
     "name": {
       "en": "Dr Addis Speciality Clinic",
-      "am": "ዶ/ር አዲስ ስፔሻሊቲ ክሊኒክ"
+      "am": "ዶ/ር አዲስ ስፔሻሊቲ የጥርስ ህክምና ክሊኒክ"
     },
     "tagline": {
       "en": "Dental care you can trust.",
@@ -10,7 +10,7 @@
     },
     "heroImage": "/assets/dentix-hero-ethiopia.png",
     "teamImage": "/assets/dentix-team-ethiopia.png",
-    "logo": "/assets/dr-addis-logo.jpg"
+    "logo": "/assets/dr-addis-logo.png"
   },
   "location": {
     "region": "Addis Ababa",
@@ -19,7 +19,7 @@
     "mapEmbedUrl": "https://www.google.com/maps?q=Addis%20Ababa&output=embed"
   },
   "contact": {
-    "phones": ["+251900000000"],
+    "phones": ["+251901215757"],
     "email": "info@addis.test"
   },
   "hours": [
