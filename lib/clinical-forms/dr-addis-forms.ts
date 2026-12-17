@@ -8,6 +8,8 @@ import type { MedicalCertificateClinic, MedicalCertificateData } from './medical
 
 export const DR_ADDIS_LOGO = '/assets/dr-addis-logo.png'
 export const DR_ADDIS_STAMP = '/assets/dr-addis-stamp.png'
+/** The doctor whose stamp is printed; the prescription paper names her whoever prepared it (reception may). */
+export const DR_ADDIS_DOCTOR = { name: 'Dr Addisalem Adeyo', qualification: 'Dental Surgeon' }
 /** The treating doctor's own stamp with the signature stroke (Dr Addisalem Adeyo, dental surgeon). */
 export const DR_ADDIS_DOCTOR_STAMP = '/assets/dr-addis-doctor-stamp.png'
 export const DR_ADDIS_WATERMARK = '/assets/dr-addis-watermark.jpg'
