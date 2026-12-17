@@ -8,6 +8,8 @@ import type { MedicalCertificateClinic, MedicalCertificateData } from './medical
 
 export const DR_ADDIS_LOGO = '/assets/dr-addis-logo.png'
 export const DR_ADDIS_STAMP = '/assets/dr-addis-stamp.png'
+/** The treating doctor's own stamp with the signature stroke (Dr Addisalem Adeyo, dental surgeon). */
+export const DR_ADDIS_DOCTOR_STAMP = '/assets/dr-addis-doctor-stamp.png'
 export const DR_ADDIS_WATERMARK = '/assets/dr-addis-watermark.jpg'
 
 function e(value: unknown): string {
@@ -98,7 +100,7 @@ export function renderDrAddisConsultFormHtml(_clinic: MedicalCertificateClinic) 
 // Calibri 11 pt bold, line 1.15 (15.44 pt) with 10 pt after; Heading 1 is Cambria 14 pt bold #365F91 with
 // 24 pt before. Tops below are the document's own flow, measured from the top of each copy.
 const certCss = `${pageCss}
-.cert{left:72pt;width:468pt;height:330pt;z-index:1;font:700 11pt/15.44pt Calibri,Carlito,Arial,sans-serif}.cert>*{position:absolute;left:0;width:468pt;margin:0;white-space:nowrap}.cert .logo{left:157.5pt;top:0;width:108.5pt;height:53.2pt}.cert h1{font:700 14pt/18.9pt Cambria,Caladea,Georgia,serif;color:#365f91;text-align:center}.cert .u{display:inline-block;position:relative;top:1.4pt;height:11pt;border-bottom:.8pt solid #000;vertical-align:baseline}.cert .u i{position:absolute;left:2pt;bottom:1.5pt;font:400 10pt/1 Arial,Helvetica,sans-serif;white-space:nowrap;overflow:hidden;max-width:calc(100% - 3pt)}.cert .sp{display:inline-block;height:1pt}.cert .stamp{left:392pt;width:74pt;height:auto;mix-blend-mode:multiply;transform:rotate(-8deg)}.cert .sig{border-bottom:1.5pt solid #000;height:26.9pt}.rfno{position:absolute;right:72pt;white-space:nowrap;z-index:1;font:400 11pt/15.44pt 'Power Geez Unicode1',Calibri,Carlito,Arial,sans-serif}.rfno b{font:700 11pt/15.44pt Calibri,Carlito,Arial,sans-serif}.rfno .u{display:inline-block;position:relative;top:1.4pt;height:11pt;border-bottom:.8pt solid #000}.rfno .u i{position:absolute;left:2pt;bottom:1.5pt;font:400 10pt/1 Arial,Helvetica,sans-serif;white-space:nowrap}.rfno .sp{display:inline-block}`
+.cert{left:72pt;width:468pt;height:330pt;z-index:1;font:700 11pt/15.44pt Calibri,Carlito,Arial,sans-serif}.cert>*{position:absolute;left:0;width:468pt;margin:0;white-space:nowrap}.cert .logo{left:157.5pt;top:0;width:108.5pt;height:53.2pt}.cert h1{font:700 14pt/18.9pt Cambria,Caladea,Georgia,serif;color:#365f91;text-align:center}.cert .u{display:inline-block;position:relative;top:1.4pt;height:11pt;border-bottom:.8pt solid #000;vertical-align:baseline}.cert .u i{position:absolute;left:2pt;bottom:1.5pt;font:400 10pt/1 Arial,Helvetica,sans-serif;white-space:nowrap;overflow:hidden;max-width:calc(100% - 3pt)}.cert .sp{display:inline-block;height:1pt}.cert .doctor{left:236pt;width:104pt;height:auto;mix-blend-mode:multiply}.cert .stamp{left:392pt;width:74pt;height:auto;mix-blend-mode:multiply;transform:rotate(-8deg)}.cert .sig{border-bottom:1.5pt solid #000;height:26.9pt}.rfno{position:absolute;right:72pt;white-space:nowrap;z-index:1;font:400 11pt/15.44pt 'Power Geez Unicode1',Calibri,Carlito,Arial,sans-serif}.rfno b{font:700 11pt/15.44pt Calibri,Carlito,Arial,sans-serif}.rfno .u{display:inline-block;position:relative;top:1.4pt;height:11pt;border-bottom:.8pt solid #000}.rfno .u i{position:absolute;left:2pt;bottom:1.5pt;font:400 10pt/1 Arial,Helvetica,sans-serif;white-space:nowrap}.rfno .sp{display:inline-block}`
 
 function copy(top: number, first: boolean) {
   const t = (n: number) => `top:${n}pt`
@@ -111,6 +113,7 @@ function copy(top: number, first: boolean) {
 <p style="${t(191.4)}">${lined('Dx_________________________________Rest Given_____________________________________')}</p>
 <p style="${t(216.8)}">${lined('Recommendation _________________________________________________________________')}</p>
 <p style="${t(242.3)}">${lined('________________________________________________________________________________')}</p>
+<img class="doctor" src="${DR_ADDIS_DOCTOR_STAMP}" alt="" style="top:251pt">
 <img class="stamp" src="${DR_ADDIS_STAMP}" alt="" style="top:238pt">
 <p class="sig" style="${t(292.8)}">${lined('                               Signature:____________________________________________')}</p>
 </div>`
