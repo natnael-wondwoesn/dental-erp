@@ -336,6 +336,9 @@ describe('clinical document renderers', () => {
     expect(
       renderMedicalCertificateHtml(baseCertificate, addis).match(/dr-addis-stamp\.png/g)
     ).toHaveLength(2)
+    expect(renderMedicalCertificateHtml(baseCertificate, addis)).toContain(
+      'dr-addis-doctor-stamp.png'
+    )
     expect(renderMedicalCertificateHtml(baseCertificate, clinic)).not.toContain('dr-addis-stamp')
     const rx = {
       prescriptionNo: 'RX-1',
@@ -346,6 +349,7 @@ describe('clinical document renderers', () => {
       medications: [],
     } as unknown as Parameters<typeof renderPrescriptionPaperHtml>[0]
     expect(renderPrescriptionPaperHtml(rx, addis)).toContain('dr-addis-stamp.png')
+    expect(renderPrescriptionPaperHtml(rx, addis)).toContain('dr-addis-doctor-stamp.png')
     expect(renderPrescriptionPaperHtml(rx, clinic)).not.toContain('dr-addis-stamp')
   })
 
