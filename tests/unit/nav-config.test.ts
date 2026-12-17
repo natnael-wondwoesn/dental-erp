@@ -236,3 +236,57 @@ describe('orthodontics (braces module) sidebar entry', () => {
     expect(titles('ADMIN', ['patients', 'clinical'])).not.toContain('Orthodontics')
   })
 })
+
+describe('Dr Addis reception scope', () => {
+  const addis = 'Dr Addis Speciality Clinic'
+  const titles = (role: string, clinic?: string) =>
+    getNavigationForRole(role, false, false, undefined, clinic).flatMap((s) =>
+      s.items.map((i) => i.title)
+    )
+
+  it('shows the Dr Addis receptionist only dashboard, patients, appointments, forms and billing', () => {
+    expect(titles('RECEPTIONIST', addis)).toEqual([
+      'Dashboard',
+      'Patients',
+      'Appointments',
+      'Forms',
+      'Billing',
+    ])
+  })
+
+  it('leaves every other clinic and every other role at Dr Addis unchanged', () => {
+    const other = titles('RECEPTIONIST', 'D/R Abiy Special Dental Clinic')
+    expect(other).toEqual(titles('RECEPTIONIST'))
+    for (const hidden of ['CRM', 'Communications', 'Orthodontics', 'Imaging'])
+      expect(other).toContain(hidden)
+    expect(titles('ADMIN', addis)).toEqual(titles('ADMIN'))
+    expect(titles('DOCTOR', addis)).toEqual(titles('DOCTOR'))
+  })
+
+  it('blocks the pages of the hidden modules for the Dr Addis receptionist', async () => {
+    const { isPathAllowedForRole } = await import('@/config/nav')
+    for (const ok of [
+      '/dashboard',
+      '/patients/abc',
+      '/appointments/queue',
+      '/forms',
+      '/billing/payments',
+      '/settings/password',
+    ])
+      expect(isPathAllowedForRole('RECEPTIONIST', ok, addis)).toBe(true)
+    for (const no of [
+      '/crm',
+      '/communications/sms',
+      '/braces',
+      '/imaging',
+      '/lab',
+      '/staff',
+      '/reports',
+      '/settings',
+    ])
+      expect(isPathAllowedForRole('RECEPTIONIST', no, addis)).toBe(false)
+    expect(isPathAllowedForRole('RECEPTIONIST', '/crm', 'D/R Abiy Special Dental Clinic')).toBe(
+      true
+    )
+  })
+})

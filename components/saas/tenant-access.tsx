@@ -101,7 +101,7 @@ export function TenantWorkspace({ children }: { children: React.ReactNode }) {
   )
 }
 
-export function ModularDashboard({ role }: { role?: string }) {
+export function ModularDashboard({ role, clinicName }: { role?: string; clinicName?: string }) {
   const { t } = useLanguage()
   const access = useTenantAccess()
   const links = [
@@ -134,7 +134,7 @@ export function ModularDashboard({ role }: { role?: string }) {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {links
           .filter(([id]) => access?.modules.includes(id))
-          .filter(([, href]) => !role || isPathAllowedForRole(role, href))
+          .filter(([, href]) => !role || isPathAllowedForRole(role, href, clinicName))
           .map(([id, href, label]) => (
             <Link
               key={id}
