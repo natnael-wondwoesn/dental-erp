@@ -145,9 +145,11 @@ export function ModularDashboard({ role, clinicName }: { role?: string; clinicNa
             </Link>
           ))}
       </div>
-      <Link href="/settings/subscription" className="inline-block text-sm underline">
-        {t('Subscription, backup and recovery')}
-      </Link>
+      {(!role || isPathAllowedForRole(role, '/settings/subscription', clinicName)) && (
+        <Link href="/settings/subscription" className="inline-block text-sm underline">
+          {t('Subscription, backup and recovery')}
+        </Link>
+      )}
     </section>
   )
 }
