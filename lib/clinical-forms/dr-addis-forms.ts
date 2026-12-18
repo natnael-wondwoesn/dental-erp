@@ -104,7 +104,7 @@ export function renderDrAddisConsultFormHtml(_clinic: MedicalCertificateClinic) 
 const certCss = `${pageCss}
 .cert{left:72pt;width:468pt;height:330pt;z-index:1;font:700 11pt/15.44pt Calibri,Carlito,Arial,sans-serif}.cert>*{position:absolute;left:0;width:468pt;margin:0;white-space:nowrap}.cert .logo{left:157.5pt;top:0;width:108.5pt;height:53.2pt}.cert h1{font:700 14pt/18.9pt Cambria,Caladea,Georgia,serif;color:#365f91;text-align:center}.cert .u{display:inline-block;position:relative;top:1.4pt;height:11pt;border-bottom:.8pt solid #000;vertical-align:baseline}.cert .u i{position:absolute;left:2pt;bottom:1.5pt;font:400 10pt/1 Arial,Helvetica,sans-serif;white-space:nowrap;overflow:hidden;max-width:calc(100% - 3pt)}.cert .sp{display:inline-block;height:1pt}.cert .doctor{left:236pt;width:104pt;height:auto;mix-blend-mode:multiply}.cert .stamp{left:392pt;width:74pt;height:auto;mix-blend-mode:multiply;transform:rotate(-8deg)}.cert .sig{border-bottom:1.5pt solid #000;height:26.9pt}.rfno{position:absolute;right:72pt;white-space:nowrap;z-index:1;font:400 11pt/15.44pt 'Power Geez Unicode1',Calibri,Carlito,Arial,sans-serif}.rfno b{font:700 11pt/15.44pt Calibri,Carlito,Arial,sans-serif}.rfno .u{display:inline-block;position:relative;top:1.4pt;height:11pt;border-bottom:.8pt solid #000}.rfno .u i{position:absolute;left:2pt;bottom:1.5pt;font:400 10pt/1 Arial,Helvetica,sans-serif;white-space:nowrap}.rfno .sp{display:inline-block}`
 
-function copy(top: number, first: boolean) {
+function copy(top: number, first: boolean, digital: boolean) {
   const t = (n: number) => `top:${n}pt`
   return `<div class="cert" style="top:${top}pt">
 <img class="logo" src="${DR_ADDIS_LOGO}" alt="">
@@ -115,9 +115,7 @@ function copy(top: number, first: boolean) {
 <p style="${t(191.4)}">${lined('Dx_________________________________Rest Given_____________________________________')}</p>
 <p style="${t(216.8)}">${lined('Recommendation _________________________________________________________________')}</p>
 <p style="${t(242.3)}">${lined('________________________________________________________________________________')}</p>
-<img class="doctor" src="${DR_ADDIS_DOCTOR_STAMP}" alt="" style="top:251pt">
-<img class="stamp" src="${DR_ADDIS_STAMP}" alt="" style="top:238pt">
-<p class="sig" style="${t(292.8)}">${lined('                               Signature:____________________________________________')}</p>
+${digital ? `<img class="doctor" src="${DR_ADDIS_DOCTOR_STAMP}" alt="" style="top:251pt">\n<img class="stamp" src="${DR_ADDIS_STAMP}" alt="" style="top:238pt">\n` : ''}<p class="sig" style="${t(292.8)}">${lined('                               Signature:____________________________________________')}</p>
 </div>`
 }
 
@@ -154,9 +152,14 @@ function fillCopy(
   })
 }
 
+/**
+ * `digital` is the softcopy (email, PDF, Telegram): it carries the clinic stamp and the doctor's stamp with
+ * her signature. The printable paper never does; the doctor stamps and signs it by hand.
+ */
 export function renderDrAddisCertificateHtml(
   data: MedicalCertificateData,
-  _clinic: MedicalCertificateClinic
+  _clinic: MedicalCertificateClinic,
+  digital = false
 ) {
   const diagnosis = [data.dentalDiagnosis, data.medicalDiagnosis].filter(Boolean).join(' — ')
   const leave = [data.leaveFrom, data.leaveTo].filter(Boolean).join(' to ')
@@ -173,9 +176,9 @@ export function renderDrAddisCertificateHtml(
     `<div class="rfno" style="top:${top}pt">Rf <b>No${lined('__________', data.certificateNo)}</b></div>`
   const body = [
     rf(36),
-    fillCopy(copy(72, true), values),
+    fillCopy(copy(72, true, digital), values),
     rf(402),
-    fillCopy(copy(452.5, false), values),
+    fillCopy(copy(452.5, false, digital), values),
   ].join('')
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(data.certificateNo)} — Medical Certificate</title><style>${certCss}</style></head><body class="dr-addis-certificate"><div class="toolbar"><button onclick="window.print()">Print certificate</button></div><main class="sheet"><img class="watermark" src="${DR_ADDIS_WATERMARK}" alt="">${body}</main></body></html>`
 }

@@ -2,11 +2,13 @@
 
 import { use, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, Loader2, Mail, Printer } from 'lucide-react'
+import { ArrowLeft, FileDown, Loader2, Mail, Printer } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { getCurrentUser } from '@/lib/api-client'
+import { isDrAddisClinicName } from '@/lib/clinic-flags'
 import type { MedicalCertificateData } from '@/lib/clinical-forms/medical-certificate'
 
 export default function MedicalCertificatePage({ params }: { params: Promise<{ id: string }> }) {
@@ -17,6 +19,11 @@ export default function MedicalCertificatePage({ params }: { params: Promise<{ i
   const [previewHtml, setPreviewHtml] = useState('')
   const [loading, setLoading] = useState(true)
   const [sending, setSending] = useState(false)
+  // Dr Addis prints without stamp or signature; its softcopy (email, PDF, Telegram) carries them.
+  const [hasDigitalCopy, setHasDigitalCopy] = useState(false)
+  useEffect(() => {
+    getCurrentUser().then((user) => setHasDigitalCopy(isDrAddisClinicName(user?.clinicName)))
+  }, [])
   useEffect(() => {
     Promise.all([
       fetch(`/api/clinical-forms/medical-certificates/${id}`).then((response) =>
@@ -107,6 +114,17 @@ export default function MedicalCertificatePage({ params }: { params: Promise<{ i
             )}{' '}
             Email patient
           </Button>
+          {hasDigitalCopy && (
+            <Button variant="outline" asChild>
+              <a
+                href={`/api/clinical-forms/medical-certificates/${id}/print?digital=1`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <FileDown className="mr-2 h-4 w-4" /> Digital copy
+              </a>
+            </Button>
+          )}
           <Button onClick={printCertificate} disabled={!previewHtml}>
             <Printer className="mr-2 h-4 w-4" /> Print
           </Button>

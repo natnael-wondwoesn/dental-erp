@@ -58,10 +58,12 @@ function toothLogo() {
 
 export function renderMedicalCertificateHtml(
   data: MedicalCertificateData,
-  clinic: MedicalCertificateClinic
+  clinic: MedicalCertificateClinic,
+  options: { digital?: boolean } = {}
 ): string {
   if (isMelodyClinicName(clinic.name)) return renderMelodyCertificateHtml(data, clinic)
-  if (isDrAddisClinicName(clinic.name)) return renderDrAddisCertificateHtml(data, clinic)
+  if (isDrAddisClinicName(clinic.name))
+    return renderDrAddisCertificateHtml(data, clinic, options.digital)
   const clinicName = resolveClinicName(clinic.name)
   const phones = [clinic.phone, clinic.alternatePhone].filter(Boolean).join(' / ')
   const findings = [data.dentalDiagnosis, data.medicalDiagnosis].filter(Boolean).join(' — ')
