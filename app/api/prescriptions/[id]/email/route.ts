@@ -21,7 +21,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const { id } = await params
     const paper = await loadPrescriptionPaper(id, hospitalId)
     if (!paper) return NextResponse.json({ error: 'Prescription not found' }, { status: 404 })
-    const html = renderPrescriptionPaperHtml(paper.data, paper.clinic)
+    const html = renderPrescriptionPaperHtml(paper.data, paper.clinic, { digital: true })
     await emailService.sendEmail({
       hospitalId,
       patientId: paper.prescription.patientId,

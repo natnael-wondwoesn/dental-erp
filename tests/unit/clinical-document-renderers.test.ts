@@ -71,6 +71,7 @@ describe('clinical document renderers', () => {
       )
     ).toBe(false)
     expect(isClinicPrintableAllowedForClinic('consent', 'Any Dental Clinic')).toBe(true)
+    expect(isClinicPrintableAllowedForClinic('consent', 'Dr Addis Speciality Clinic')).toBe(false)
   })
 
   it('keeps other clinic fiscal details off the Megenagna cash sales attachment', () => {
@@ -331,15 +332,8 @@ describe('clinical document renderers', () => {
     expect(other).not.toContain('speciallity')
   })
 
-  it('stamps the Dr Addis certificate and prescription paper, and no other clinic', () => {
+  it('puts the Dr Addis stamp and signature on the softcopy only, never on the printable', () => {
     const addis = { name: 'Dr Addis Speciality Clinic' }
-    expect(
-      renderMedicalCertificateHtml(baseCertificate, addis).match(/dr-addis-stamp\.png/g)
-    ).toHaveLength(2)
-    expect(renderMedicalCertificateHtml(baseCertificate, addis)).toContain(
-      'dr-addis-doctor-stamp.png'
-    )
-    expect(renderMedicalCertificateHtml(baseCertificate, clinic)).not.toContain('dr-addis-stamp')
     const rx = {
       prescriptionNo: 'RX-1',
       createdAt: new Date('2026-12-12'),
@@ -348,24 +342,51 @@ describe('clinical document renderers', () => {
       prescriber: { name: 'Dr X' },
       medications: [],
     } as unknown as Parameters<typeof renderPrescriptionPaperHtml>[0]
-    expect(renderPrescriptionPaperHtml(rx, addis)).toContain('dr-addis-stamp.png')
-    expect(renderPrescriptionPaperHtml(rx, addis)).toContain('dr-addis-doctor-stamp.png')
-    expect(renderPrescriptionPaperHtml(rx, clinic)).not.toContain('dr-addis-stamp')
-    // The stamped doctor is named as prescriber whoever prepared it, and the stamps sit inside the signature block.
-    const paper = renderPrescriptionPaperHtml(rx, addis)
-    expect(paper).toContain('Dr Addisalem Adeyo')
-    expect(paper).not.toContain('Dr X')
+
+    // Printable paper: no stamp, no doctor stamp or signature.
+    for (const html of [
+      renderMedicalCertificateHtml(baseCertificate, addis),
+      renderMedicalCertificateHtml(baseCertificate, addis, { digital: false }),
+      renderPrescriptionPaperHtml(rx, addis),
+      renderPrescriptionPaperHtml(rx, addis, { digital: false }),
+    ]) {
+      expect(html).not.toContain('dr-addis-stamp')
+      expect(html).not.toContain('dr-addis-doctor-stamp')
+    }
+
+    // Softcopy (email, PDF, Telegram): both stamps on both certificate copies and on the prescription.
+    const certificate = renderMedicalCertificateHtml(baseCertificate, addis, { digital: true })
+    expect(certificate.match(/dr-addis-stamp\.png/g)).toHaveLength(2)
+    expect(certificate.match(/dr-addis-doctor-stamp\.png/g)).toHaveLength(2)
+    const paper = renderPrescriptionPaperHtml(rx, addis, { digital: true })
+    expect(paper).toContain('dr-addis-stamp.png')
+    expect(paper).toContain('dr-addis-doctor-stamp.png')
+    // The stamps sit inside the signature block, and the stamped doctor is the prescriber on both versions.
     expect(paper.indexOf('dr-addis-doctor-stamp.png')).toBeGreaterThan(
       paper.indexOf('class="signatures"')
     )
     expect(paper.indexOf('dr-addis-doctor-stamp.png')).toBeLessThan(paper.indexOf('*see overleaf'))
+    for (const html of [paper, renderPrescriptionPaperHtml(rx, addis)]) {
+      expect(html).toContain('Dr Addisalem Adeyo')
+      expect(html).not.toContain('Dr X')
+    }
+
+    // No other clinic ever gets them, digital or not.
+    for (const digital of [false, true]) {
+      expect(renderMedicalCertificateHtml(baseCertificate, clinic, { digital })).not.toContain(
+        'dr-addis-stamp'
+      )
+      expect(renderPrescriptionPaperHtml(rx, clinic, { digital })).not.toContain('dr-addis-stamp')
+    }
     expect(renderPrescriptionPaperHtml(rx, clinic)).toContain('Dr X')
   })
 
   it('embeds public/assets images in emailed documents and leaves other sources alone', () => {
-    const html = renderMedicalCertificateHtml(baseCertificate, {
-      name: 'Dr Addis Speciality Clinic',
-    })
+    const html = renderMedicalCertificateHtml(
+      baseCertificate,
+      { name: 'Dr Addis Speciality Clinic' },
+      { digital: true }
+    )
     const mailed = inlineClinicAssets(html)
     expect(mailed).toContain('src="data:image/png;base64,')
     expect(mailed).toContain('src="data:image/jpeg;base64,')

@@ -28,6 +28,8 @@ export function isClinicPrintableAllowedForClinic(
   if (key.startsWith('berhanu-')) return /berhanu\s+belta/i.test(clinicName)
   if (key.startsWith('megenagna-')) return /megenagna/i.test(clinicName)
   if (key.startsWith('dr-addis-')) return isDrAddisClinicName(clinicName)
+  // Dr Addis uses its own consult form, not the generic treatment consent.
+  if (key === 'consent') return !isDrAddisClinicName(clinicName)
   return true
 }
 

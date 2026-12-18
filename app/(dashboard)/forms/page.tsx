@@ -212,7 +212,9 @@ export default function ClinicalFormsPage() {
               !(
                 isMelody &&
                 (item.title === 'Dental laboratory order' || item.title === 'Cash sales attachment')
-              )
+              ) &&
+              // Dr Addis has its own consult form instead of the generic treatment consent.
+              !(showDrAddisForms && item.title === 'Patient treatment consent')
           )
           .map((item) => {
             const Icon = item.icon

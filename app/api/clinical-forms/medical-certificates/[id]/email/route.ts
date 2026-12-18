@@ -48,7 +48,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const data = submission.data as unknown as MedicalCertificateData
     const html = renderMedicalCertificateHtml(
       data,
-      await brandClinic(hospitalId, clinic || { name: 'Dental Clinic' })
+      await brandClinic(hospitalId, clinic || { name: 'Dental Clinic' }),
+      { digital: true }
     )
 
     await emailService.sendEmail({

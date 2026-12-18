@@ -9,7 +9,7 @@ import {
 } from '@/lib/clinical-forms/medical-certificate'
 import { prisma } from '@/lib/prisma'
 
-export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { error, hospitalId } = await requireAuthAndRole(['ADMIN', 'DOCTOR', 'RECEPTIONIST'])
   if (error || !hospitalId)
     return error || NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -37,7 +37,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const data = submission.data as unknown as MedicalCertificateData
   const html = renderMedicalCertificateHtml(
     data,
-    await brandClinic(hospitalId, clinic || { name: 'Dental Clinic' })
+    await brandClinic(hospitalId, clinic || { name: 'Dental Clinic' }),
+    // The plain page is the printable; ?digital=1 is the softcopy (stamped) to save as PDF or share.
+    { digital: new URL(request.url).searchParams.get('digital') === '1' }
   )
 
   return new Response(html, {
