@@ -361,11 +361,9 @@ describe('clinical document renderers', () => {
     const paper = renderPrescriptionPaperHtml(rx, addis, { digital: true })
     expect(paper).toContain('dr-addis-stamp.png')
     expect(paper).toContain('dr-addis-doctor-stamp.png')
-    // The stamps sit inside the signature block, and the stamped doctor is the prescriber on both versions.
-    expect(paper.indexOf('dr-addis-doctor-stamp.png')).toBeGreaterThan(
-      paper.indexOf('class="signatures"')
-    )
-    expect(paper.indexOf('dr-addis-doctor-stamp.png')).toBeLessThan(paper.indexOf('*see overleaf'))
+    // The stamps are placed on the prescriber block, after its Signature line, and the stamped doctor is the
+    // prescriber on both versions.
+    expect(paper.indexOf('dr-addis-doctor-stamp.png')).toBeGreaterThan(paper.indexOf('Signature'))
     for (const html of [paper, renderPrescriptionPaperHtml(rx, addis)]) {
       expect(html).toContain('Dr Addisalem Adeyo')
       expect(html).not.toContain('Dr X')
@@ -394,5 +392,59 @@ describe('clinical document renderers', () => {
     const other =
       '<img src="/assets/../secret.png"><img src="https://x.test/a.png"><img src="/assets/missing.png">'
     expect(inlineClinicAssets(other)).toBe(other)
+  })
+
+  it('prints the Dr Addis prescription like the clinic pad, with its own name and phone', () => {
+    const rx = {
+      prescriptionNo: 'RX-1',
+      createdAt: '2026-12-18',
+      diagnosis: 'Abscess',
+      patient: { fullName: 'Abebe Kebede', patientId: 'P1', sex: 'MALE', age: '34' },
+      prescriber: { name: 'Dr X' },
+      medications: [
+        {
+          name: 'Amoxicillin',
+          dosage: '500 mg',
+          frequency: 'TID',
+          duration: '7 days',
+          quantity: '21',
+        },
+      ],
+    } as unknown as Parameters<typeof renderPrescriptionPaperHtml>[0]
+    const html = renderPrescriptionPaperHtml(rx, {
+      name: 'Dr Addis Speciality Clinic',
+      phone: '+251901215757',
+    })
+    // The pad's own wording, typos included.
+    for (const text of [
+      'Patient`s Full Name:',
+      'Institution Name:',
+      'Diagnosis, if not ICD',
+      'Prince',
+      '(Dispensers',
+      'use Only',
+      'Registration#',
+      'Total Price',
+      'Prescriber`s',
+      'Dispenser`s',
+      'In Patient',
+      'Out Patient',
+    ])
+      expect(html).toContain(text)
+    // Addis's name and phone, not another clinic's.
+    expect(html).toContain('Dr Addis Speciality Clinic')
+    expect(html).toContain('0901 21 57 57')
+    expect(html).not.toMatch(/Berhanu|0969 42|0910 10/)
+    expect(html).toContain('@page{size:A5 portrait')
+    expect(html).toContain('Abebe Kebede')
+    expect(html).toContain('Dr Addisalem Adeyo')
+    expect(html).not.toContain('dr-addis-stamp')
+    expect(
+      renderPrescriptionPaperHtml(rx, { name: 'Dr Addis Speciality Clinic' }, { digital: true })
+    ).toContain('dr-addis-stamp.png')
+    // Without a stored phone the clinic's own number from its stamp is printed.
+    expect(renderPrescriptionPaperHtml(rx, { name: 'Dr Addis Speciality Clinic' })).toContain(
+      '0901 21 57 57'
+    )
   })
 })
