@@ -49,6 +49,7 @@ describe('patient forms by clinic', () => {
     clinicNamed('D/R Abiy Special Dental Clinic')
     render(<NewPatientPage />)
     expect(await screen.findByLabelText('Date of Birth')).toBeInTheDocument()
+    expect(screen.getByText('Additional Details')).toBeInTheDocument()
     expect(screen.getByText('Blood Group')).toBeInTheDocument()
   })
 
@@ -73,6 +74,10 @@ describe('patient forms by clinic', () => {
     'Region',
     'Postal Code',
     'Emergency Contact',
+    'Additional Details',
+    'National ID',
+    'Aadhar Number',
+    'Occupation',
     'Date of Birth',
     'Blood Group',
   ]
