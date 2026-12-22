@@ -352,7 +352,7 @@ export default function NewPatientPage() {
           </Card>
 
           {/* Additional Details */}
-          {!lean && (
+          {!lean && melody !== true && (
             <Card>
               <CardHeader>
                 <CardTitle>Additional Details</CardTitle>
