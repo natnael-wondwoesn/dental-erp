@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAuthAndRole, checkStaffLimit } from '@/lib/api-helpers'
 import bcrypt from 'bcryptjs'
+import { normalizeEthiopianPhone } from '@/lib/public-booking'
 import { saasEnforcement } from '@/lib/saas/server'
 
 const PRIVATE_STAFF_FIELDS = new Set([
@@ -211,7 +212,8 @@ export async function POST(request: NextRequest) {
           email,
           password: hashedPassword,
           name: `${firstName} ${lastName}`,
-          phone,
+          // Sign-in matches canonical numbers; keep anything else as typed.
+          phone: normalizeEthiopianPhone(phone) ?? phone,
           role,
           isActive: true,
           hospitalId,

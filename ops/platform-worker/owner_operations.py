@@ -145,7 +145,7 @@ def execute(job):
             raise OwnerOperationError(message) from None
         if len(output)>512_000:raise OwnerOperationError('Unexpected demo data result size')
         return json.loads(output)
-    data={k:v for k,v in payload.items() if k in {'action','name','email','role','userId','isActive'}}
+    data={k:v for k,v in payload.items() if k in {'action','name','email','role','phone','userId','isActive'}}
     data.update(tenantId=target['tenantId'],operationId=job['id'])
     if action in {'USER_CREATE','USER_RESET_PASSWORD'}:
         credential=decrypt(payload['encryptedPassword'])
