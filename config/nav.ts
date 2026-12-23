@@ -40,7 +40,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { ProductTier } from '@/lib/product-tier'
-import { isRestrictedReception, RESTRICTED_RECEPTION_SEGMENTS } from '@/lib/clinic-flags'
+import { restrictedSegments } from '@/lib/clinic-flags'
 import { modulesForPath, type ModuleId } from '@/lib/saas/catalog'
 
 export interface NavItem {
@@ -462,7 +462,7 @@ export function getNavigationForRole(
   modules?: readonly ModuleId[],
   clinicName?: string | null
 ): NavSection[] {
-  const restricted = isRestrictedReception(role, clinicName)
+  const restricted = restrictedSegments(role, clinicName)
   return navigation
     .map((section) => ({
       ...section,
@@ -471,7 +471,7 @@ export function getNavigationForRole(
           (item) =>
             (!item.roles || item.roles.includes(role)) &&
             (!item.platformOwnerOnly || isPlatformOwner) &&
-            (!restricted || RESTRICTED_RECEPTION_SEGMENTS.has(firstSegment(item.href))) &&
+            (!restricted || restricted.has(firstSegment(item.href))) &&
             (!isPlatformControlPlane || item.platformOwnerOnly) &&
             (!modules ||
               item.platformOwnerOnly ||
@@ -483,6 +483,7 @@ export function getNavigationForRole(
           subItems: item.subItems?.filter(
             (subItem) =>
               (!subItem.roles || subItem.roles.includes(role)) &&
+              (!restricted || restricted.has(firstSegment(subItem.href))) &&
               (!modules || modulesForPath(subItem.href)?.every((key) => modules.includes(key)))
           ),
         })),
@@ -531,7 +532,7 @@ export function isPathAllowedForRole(
 ): boolean {
   if (role === 'ADMIN') return true
   if (path === '/settings/password') return true
-  if (isRestrictedReception(role, clinicName))
-    return RESTRICTED_RECEPTION_SEGMENTS.has(firstSegment(path))
+  const restricted = restrictedSegments(role, clinicName)
+  if (restricted) return restricted.has(firstSegment(path))
   return allowedSegmentsForRole(role).has(firstSegment(path))
 }

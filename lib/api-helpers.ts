@@ -6,7 +6,12 @@ import { auth } from './auth'
 import { prisma } from './prisma'
 import { evaluateApiLicenseGate } from './licensing/api-gate'
 import { randomInt } from 'crypto'
-import { isRestrictedReception, isRestrictedReceptionApiPath } from './clinic-flags'
+import {
+  isRestrictedDoctor,
+  isRestrictedDoctorApiPath,
+  isRestrictedReception,
+  isRestrictedReceptionApiPath,
+} from './clinic-flags'
 
 async function verifiedContext(candidate: any) {
   if (!process.env.SAAS_ENFORCEMENT || process.env.SAAS_ENFORCEMENT === 'disabled') {
@@ -132,15 +137,18 @@ export async function requireAuthAndRole(
     }
   }
 
-  if (user.role === 'RECEPTIONIST') {
-    // Dr Addis reception has no screen for these modules, so their APIs are closed to her too.
+  if (user.role === 'RECEPTIONIST' || user.role === 'DOCTOR') {
+    // Some clinics limit a role to a few screens, so the other modules' APIs are closed to it too.
     const path = (await headers()).get('x-sunny-smile-request-path') || ''
-    if (isRestrictedReceptionApiPath(path)) {
+    if (isRestrictedReceptionApiPath(path) || isRestrictedDoctorApiPath(path)) {
       const clinic = await prisma.hospital.findUnique({
         where: { id: hospitalId },
         select: { name: true },
       })
-      if (isRestrictedReception(user.role, clinic?.name))
+      const restricted =
+        (isRestrictedReception(user.role, clinic?.name) && isRestrictedReceptionApiPath(path)) ||
+        (isRestrictedDoctor(user.role, clinic?.name) && isRestrictedDoctorApiPath(path))
+      if (restricted)
         return {
           error: NextResponse.json({ error: 'Forbidden' }, { status: 403 }),
           user: null,
