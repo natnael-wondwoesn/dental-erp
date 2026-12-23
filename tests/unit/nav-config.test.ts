@@ -255,7 +255,7 @@ describe('Dr Addis reception scope', () => {
   })
 
   it('leaves every other clinic and every other role at Dr Addis unchanged', () => {
-    const other = titles('RECEPTIONIST', 'D/R Abiy Special Dental Clinic')
+    const other = titles('RECEPTIONIST', 'Dr Berhanu Belta Dental Clinic')
     expect(other).toEqual(titles('RECEPTIONIST'))
     for (const hidden of ['CRM', 'Communications', 'Orthodontics', 'Imaging'])
       expect(other).toContain(hidden)
@@ -285,7 +285,7 @@ describe('Dr Addis reception scope', () => {
       '/settings',
     ])
       expect(isPathAllowedForRole('RECEPTIONIST', no, addis)).toBe(false)
-    expect(isPathAllowedForRole('RECEPTIONIST', '/crm', 'D/R Abiy Special Dental Clinic')).toBe(
+    expect(isPathAllowedForRole('RECEPTIONIST', '/crm', 'Dr Berhanu Belta Dental Clinic')).toBe(
       true
     )
   })

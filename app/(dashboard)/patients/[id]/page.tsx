@@ -22,6 +22,7 @@ import {
 } from 'lucide-react'
 import { useLanguage } from '@/lib/i18n'
 import { getCurrentUser } from '@/lib/api-client'
+import { isAbiyReception } from '@/lib/clinic-flags'
 import { useTenantAccess } from '@/components/saas/tenant-access'
 import { useBtfanaClinic } from '@/hooks/use-btfana-clinic'
 import { useClinicMatch } from '@/hooks/use-clinic-match'
@@ -109,6 +110,7 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
   const [tab, setTab] = useState<'upcoming' | 'past' | 'records'>('upcoming')
   const [recalls, setRecalls] = useState<PatientRecall[]>([])
   const [currentRole, setCurrentRole] = useState<string | null>(null)
+  const [hidesBraces, setHidesBraces] = useState(false)
   const [recallBusy, setRecallBusy] = useState(false)
   const [recallMessage, setRecallMessage] = useState('')
 
@@ -136,7 +138,10 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
       .then((data) => setPatient(data.patient))
       .catch(() => setLoadError(true))
     void loadRecalls()
-    getCurrentUser().then((user) => setCurrentRole(user?.roles[0] || null))
+    getCurrentUser().then((user) => {
+      setCurrentRole(user?.roles[0] || null)
+      setHidesBraces(isAbiyReception(user?.roles[0], user?.clinicName))
+    })
   }, [id, loadRecalls])
 
   const scheduleRecall = async () => {
@@ -239,7 +244,7 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
                 >
                   <Stethoscope className="h-4 w-4" /> {t('Dental chart')}
                 </Link>
-                {(!access || (access.modules as string[]).includes('braces')) && (
+                {!hidesBraces && (!access || (access.modules as string[]).includes('braces')) && (
                   <Link
                     href={`/patients/${patient.id}/braces`}
                     className="inline-flex items-center gap-2 rounded-xl border bg-white px-4 py-2 text-sm font-semibold shadow-sm"
