@@ -71,3 +71,47 @@ const RESTRICTED_RECEPTION_API =
 export function isRestrictedReceptionApiPath(path: string): boolean {
   return RESTRICTED_RECEPTION_API.test(path.split('?')[0])
 }
+
+/** Abiy-only rules, by clinic name. */
+export function isAbiyClinicName(name: string | null | undefined): boolean {
+  return /\babiy\b/i.test(name ?? '')
+}
+
+/** Abiy doctors work with assessment and treatment, orthodontics and forms only. */
+export function isRestrictedDoctor(
+  role: string | undefined,
+  clinicName: string | null | undefined
+): boolean {
+  return role === 'DOCTOR' && isAbiyClinicName(clinicName)
+}
+
+/** `patients` stays open because assessments and orthodontic cards are opened from the patient. */
+const RESTRICTED_DOCTOR_SEGMENTS: ReadonlySet<string> = new Set([
+  'dashboard',
+  'doctor',
+  'patients',
+  'treatments',
+  'treatment',
+  'braces',
+  'forms',
+  'notifications',
+  'search',
+])
+
+/** Money, stock, messaging and the other areas a restricted doctor has no screen for. */
+const RESTRICTED_DOCTOR_API =
+  /^\/api\/(?:billing|invoices|payments|payment-plans|insurance-claims|insurance-providers|pre-authorizations|finance|reports|crm|communications|loyalty|referrals|memberships|video|ai|data-import|staff-invites|lab-orders|lab-vendors|inventory|sterilization|devices|prescriptions|medications|hms)(?:\/|$)/
+
+export function isRestrictedDoctorApiPath(path: string): boolean {
+  return RESTRICTED_DOCTOR_API.test(path.split('?')[0])
+}
+
+/** The only areas this account may open, or null when its role's usual menu applies. */
+export function restrictedSegments(
+  role: string | undefined,
+  clinicName: string | null | undefined
+): ReadonlySet<string> | null {
+  if (isRestrictedReception(role, clinicName)) return RESTRICTED_RECEPTION_SEGMENTS
+  if (isRestrictedDoctor(role, clinicName)) return RESTRICTED_DOCTOR_SEGMENTS
+  return null
+}
