@@ -7,6 +7,8 @@ import { prisma } from './prisma'
 import { evaluateApiLicenseGate } from './licensing/api-gate'
 import { randomInt } from 'crypto'
 import {
+  isAbiyReception,
+  isAbiyReceptionApiPath,
   isRestrictedDoctor,
   isRestrictedDoctorApiPath,
   isRestrictedReception,
@@ -140,14 +142,19 @@ export async function requireAuthAndRole(
   if (user.role === 'RECEPTIONIST' || user.role === 'DOCTOR') {
     // Some clinics limit a role to a few screens, so the other modules' APIs are closed to it too.
     const path = (await headers()).get('x-sunny-smile-request-path') || ''
-    if (isRestrictedReceptionApiPath(path) || isRestrictedDoctorApiPath(path)) {
+    if (
+      isRestrictedReceptionApiPath(path) ||
+      isRestrictedDoctorApiPath(path) ||
+      isAbiyReceptionApiPath(path)
+    ) {
       const clinic = await prisma.hospital.findUnique({
         where: { id: hospitalId },
         select: { name: true },
       })
       const restricted =
         (isRestrictedReception(user.role, clinic?.name) && isRestrictedReceptionApiPath(path)) ||
-        (isRestrictedDoctor(user.role, clinic?.name) && isRestrictedDoctorApiPath(path))
+        (isRestrictedDoctor(user.role, clinic?.name) && isRestrictedDoctorApiPath(path)) ||
+        (isAbiyReception(user.role, clinic?.name) && isAbiyReceptionApiPath(path))
       if (restricted)
         return {
           error: NextResponse.json({ error: 'Forbidden' }, { status: 403 }),

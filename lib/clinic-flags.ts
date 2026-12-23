@@ -106,6 +106,32 @@ export function isRestrictedDoctorApiPath(path: string): boolean {
   return RESTRICTED_DOCTOR_API.test(path.split('?')[0])
 }
 
+/** Abiy reception has no orthodontics, CRM or communications. */
+export function isAbiyReception(
+  role: string | undefined,
+  clinicName: string | null | undefined
+): boolean {
+  return role === 'RECEPTIONIST' && isAbiyClinicName(clinicName)
+}
+
+const ABIY_RECEPTION_SEGMENTS: ReadonlySet<string> = new Set([
+  'dashboard',
+  'patients',
+  'appointments',
+  'imaging',
+  'forms',
+  'billing',
+  'notifications',
+  'search',
+])
+
+const ABIY_RECEPTION_API =
+  /^\/api\/(?:braces|crm|communications|loyalty|referrals|memberships)(?:\/|$)|^\/api\/patients\/[^/]+\/braces(?:\/|$)/
+
+export function isAbiyReceptionApiPath(path: string): boolean {
+  return ABIY_RECEPTION_API.test(path.split('?')[0])
+}
+
 /** The only areas this account may open, or null when its role's usual menu applies. */
 export function restrictedSegments(
   role: string | undefined,
@@ -113,5 +139,6 @@ export function restrictedSegments(
 ): ReadonlySet<string> | null {
   if (isRestrictedReception(role, clinicName)) return RESTRICTED_RECEPTION_SEGMENTS
   if (isRestrictedDoctor(role, clinicName)) return RESTRICTED_DOCTOR_SEGMENTS
+  if (isAbiyReception(role, clinicName)) return ABIY_RECEPTION_SEGMENTS
   return null
 }

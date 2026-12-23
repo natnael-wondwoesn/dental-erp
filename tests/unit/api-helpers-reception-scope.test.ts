@@ -41,7 +41,7 @@ describe('requireAuthAndRole for a Dr Addis receptionist', () => {
 
   it('does not limit a receptionist at another clinic', async () => {
     state.path = '/api/crm/leads'
-    state.clinicName = 'D/R Abiy Special Dental Clinic'
+    state.clinicName = 'Dr Berhanu Belta Dental Clinic'
     const result = await requireAuthAndRole(['ADMIN', 'RECEPTIONIST'])
     expect(result.error).toBeNull()
   })
