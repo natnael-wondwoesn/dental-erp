@@ -17,6 +17,9 @@ vi.mock('@/lib/prisma', () => ({
     staff: {
       findFirst: vi.fn(),
     },
+    hospital: {
+      findUnique: vi.fn(),
+    },
   },
 }))
 
@@ -324,5 +327,42 @@ describe('Appointments API - POST /api/appointments', () => {
     expect(response.status).toBe(500)
     const data = await response.json()
     expect(data.error).toBe('Failed to create appointment')
+  })
+})
+
+describe('Appointments API - booking without a time slot', () => {
+  const book = () =>
+    POST(
+      new NextRequest('http://localhost:3000/api/appointments', {
+        method: 'POST',
+        body: JSON.stringify({
+          patientId: 'patient-1',
+          doctorId: 'doctor-1',
+          scheduledDate: '2030-06-15',
+        }),
+      })
+    )
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(requireAuthAndRole).mockResolvedValue({ error: null, hospitalId: 'hospital-1' })
+    vi.mocked(prisma.patient.findFirst).mockResolvedValue({ id: 'patient-1' })
+    vi.mocked(prisma.staff.findFirst).mockResolvedValue({ id: 'doctor-1' })
+    vi.mocked(prisma.appointment.findFirst).mockResolvedValue(null)
+    vi.mocked(prisma.appointment.create).mockResolvedValue({ id: 'new' })
+  })
+
+  it('Abiy saves a morning time for a later day', async () => {
+    vi.mocked(prisma.hospital.findUnique).mockResolvedValue({
+      name: 'D/R Abiy Special Dental Clinic',
+    })
+    expect((await book()).status).toBe(201)
+    expect(vi.mocked(prisma.appointment.create).mock.calls[0][0].data.scheduledTime).toBe('09:00')
+  })
+
+  it('other clinics still have to choose a time', async () => {
+    vi.mocked(prisma.hospital.findUnique).mockResolvedValue({ name: 'Dr Berhanu Belta' })
+    expect((await book()).status).toBe(400)
+    expect(prisma.appointment.create).not.toHaveBeenCalled()
   })
 })

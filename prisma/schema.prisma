@@ -473,6 +473,8 @@ model Patient {
   telegramLinkedAt DateTime?
   email          String?
   address        String?     @db.Text
+  subCity          String?
+  woreda           String?
   city           String?
   state          String?     @default("Addis Ababa")
   pincode        String?

@@ -4,7 +4,7 @@ import { useState, useEffect, use } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useClinicMatch } from '@/hooks/use-clinic-match'
-import { isMelodyClinicName } from '@/lib/clinic-flags'
+import { isAbiyClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -65,6 +65,7 @@ export default function EditAppointmentPage({ params }: { params: Promise<{ id: 
   // Melody does not use priority, chair number or chief complaint, and reads times on the Ethiopian clock.
   const isMelody = useClinicMatch(isMelodyClinicName) === true
   const { id } = use(params)
+  const abiy = useClinicMatch(isAbiyClinicName) === true
   const router = useRouter()
 
   const [loading, setLoading] = useState(true)
@@ -183,7 +184,7 @@ export default function EditAppointmentPage({ params }: { params: Promise<{ id: 
       return
     }
 
-    if (!selectedTime) {
+    if (!abiy && !selectedTime) {
       setError('Please select a time slot')
       return
     }
@@ -299,7 +300,9 @@ export default function EditAppointmentPage({ params }: { params: Promise<{ id: 
                 <Calendar className="h-5 w-5" />
                 Schedule
               </CardTitle>
-              <CardDescription>Update the doctor, date, or time</CardDescription>
+              <CardDescription>
+                {abiy ? 'Update the doctor or date' : 'Update the doctor, date, or time'}
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
@@ -331,61 +334,68 @@ export default function EditAppointmentPage({ params }: { params: Promise<{ id: 
                     }}
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label>Duration</Label>
-                  <Select value={duration} onValueChange={setDuration}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="15">15 minutes</SelectItem>
-                      <SelectItem value="30">30 minutes</SelectItem>
-                      <SelectItem value="45">45 minutes</SelectItem>
-                      <SelectItem value="60">1 hour</SelectItem>
-                      <SelectItem value="90">1.5 hours</SelectItem>
-                      <SelectItem value="120">2 hours</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              {/* Time Slots */}
-              <div className="space-y-2">
-                <Label>Time Slot *</Label>
-                {loadingSlots ? (
-                  <div className="flex items-center gap-2 p-4 text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Loading available slots...
-                  </div>
-                ) : timeSlots.length === 0 ? (
-                  <p className="p-4 text-sm text-muted-foreground">
-                    No available slots for this date
-                  </p>
-                ) : (
-                  <div className="grid grid-cols-4 gap-2">
-                    {timeSlots.map((slot) => (
-                      <Button
-                        key={slot.time}
-                        type="button"
-                        variant={selectedTime === slot.time ? 'default' : 'outline'}
-                        size="sm"
-                        disabled={!slot.available}
-                        className={
-                          !slot.available
-                            ? 'cursor-not-allowed opacity-50'
-                            : selectedTime === slot.time
-                              ? ''
-                              : 'hover:bg-primary/10'
-                        }
-                        onClick={() => setSelectedTime(slot.time)}
-                      >
-                        {selectedTime === slot.time && <Check className="mr-1 h-3 w-3" />}
-                        {isMelody ? formatEthiopianTime(slot.time) : formatTime(slot.time)}
-                      </Button>
-                    ))}
-                  </div>
+                {!abiy && (
+                  <>
+                    <div className="space-y-2">
+                      <Label>Duration</Label>
+                      <Select value={duration} onValueChange={setDuration}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="15">15 minutes</SelectItem>
+                          <SelectItem value="30">30 minutes</SelectItem>
+                          <SelectItem value="45">45 minutes</SelectItem>
+                          <SelectItem value="60">1 hour</SelectItem>
+                          <SelectItem value="90">1.5 hours</SelectItem>
+                          <SelectItem value="120">2 hours</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </>
                 )}
               </div>
+
+              {!abiy && (
+                <>
+                  <div className="space-y-2">
+                    <Label>Time Slot *</Label>
+                    {loadingSlots ? (
+                      <div className="flex items-center gap-2 p-4 text-muted-foreground">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Loading available slots...
+                      </div>
+                    ) : timeSlots.length === 0 ? (
+                      <p className="p-4 text-sm text-muted-foreground">
+                        No available slots for this date
+                      </p>
+                    ) : (
+                      <div className="grid grid-cols-4 gap-2">
+                        {timeSlots.map((slot) => (
+                          <Button
+                            key={slot.time}
+                            type="button"
+                            variant={selectedTime === slot.time ? 'default' : 'outline'}
+                            size="sm"
+                            disabled={!slot.available}
+                            className={
+                              !slot.available
+                                ? 'cursor-not-allowed opacity-50'
+                                : selectedTime === slot.time
+                                  ? ''
+                                  : 'hover:bg-primary/10'
+                            }
+                            onClick={() => setSelectedTime(slot.time)}
+                          >
+                            {selectedTime === slot.time && <Check className="mr-1 h-3 w-3" />}
+                            {isMelody ? formatEthiopianTime(slot.time) : formatTime(slot.time)}
+                          </Button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
             </CardContent>
           </Card>
 
@@ -415,7 +425,7 @@ export default function EditAppointmentPage({ params }: { params: Promise<{ id: 
                   </Select>
                 </div>
 
-                {!isMelody && (
+                {!isMelody && !abiy && (
                   <div className="space-y-2">
                     <Label>Priority</Label>
                     <Select value={priority} onValueChange={setPriority}>
@@ -432,7 +442,7 @@ export default function EditAppointmentPage({ params }: { params: Promise<{ id: 
                   </div>
                 )}
 
-                {!isMelody && (
+                {!isMelody && !abiy && (
                   <div className="space-y-2">
                     <Label>Chair Number</Label>
                     <Select value={chairNumber} onValueChange={setChairNumber}>
@@ -451,7 +461,7 @@ export default function EditAppointmentPage({ params }: { params: Promise<{ id: 
                   </div>
                 )}
 
-                {!isMelody && (
+                {!isMelody && !abiy && (
                   <div className="space-y-2 md:col-span-3">
                     <Label>Chief Complaint</Label>
                     <Input

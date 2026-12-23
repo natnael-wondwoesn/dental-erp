@@ -47,3 +47,25 @@ describe('Abiy reception access', () => {
     expect(menu('RECEPTIONIST', 'Melody Special Dental Clinic')).toContain('/crm')
   })
 })
+
+describe('Abiy admin menu', () => {
+  const hrefs = (clinic: string) =>
+    getNavigationForRole('ADMIN', false, false, undefined, clinic).flatMap((section) =>
+      section.items.map((item) => item.href)
+    )
+  const removed = ['/crm', '/communications', '/sterilization', '/devices']
+
+  it('drops CRM, communications, sterilization and devices, keeping the rest', () => {
+    const abiy = hrefs('D/R Abiy Special Dental Clinic')
+    for (const href of removed) {
+      expect(abiy).not.toContain(href)
+      expect(isPathAllowedForRole('ADMIN', href, 'D/R Abiy Special Dental Clinic')).toBe(false)
+    }
+    expect(abiy).toEqual(expect.arrayContaining(['/patients', '/billing', '/staff', '/settings']))
+  })
+
+  it('leaves other clinics unchanged', () => {
+    expect(hrefs('Dr Berhanu Belta')).toEqual(expect.arrayContaining(removed))
+    expect(isPathAllowedForRole('ADMIN', '/crm', 'Dr Berhanu Belta')).toBe(true)
+  })
+})

@@ -46,7 +46,7 @@ describe('patient forms by clinic', () => {
   })
 
   it('other clinics keep birth date and blood group', async () => {
-    clinicNamed('D/R Abiy Special Dental Clinic')
+    clinicNamed('Dr Berhanu Belta Dental Clinic')
     render(<NewPatientPage />)
     expect(await screen.findByLabelText('Date of Birth')).toBeInTheDocument()
     expect(screen.getByText('Additional Details')).toBeInTheDocument()
@@ -61,7 +61,7 @@ describe('patient forms by clinic', () => {
     expect(screen.queryByText('Blood Group')).not.toBeInTheDocument()
     melody.unmount()
 
-    clinicNamed('D/R Abiy Special Dental Clinic')
+    clinicNamed('Dr Berhanu Belta Dental Clinic')
     render(<EditPatientPage />)
     await waitFor(() => expect(screen.getByLabelText('Date of Birth')).toBeInTheDocument())
     expect(screen.getByText('Blood Group')).toBeInTheDocument()
@@ -97,5 +97,24 @@ describe('patient forms by clinic', () => {
     expect(screen.getByLabelText('Address')).toBeInTheDocument()
     for (const label of [...hidden, 'State', 'Pincode'])
       expect(screen.queryByText(label)).not.toBeInTheDocument()
+  })
+
+  it('Abiy registers name, age, phone and address with sub-city and woreda only', async () => {
+    clinicNamed('D/R Abiy Special Dental Clinic')
+    render(<NewPatientPage />)
+    for (const label of ['First Name *', 'Last Name *', 'Age *', 'Phone *', 'Address *'])
+      expect(await screen.findByLabelText(label)).toBeRequired()
+    expect(screen.getByLabelText('Sub-city')).toBeInTheDocument()
+    expect(screen.getByLabelText('Woreda')).toBeInTheDocument()
+    for (const label of [...hidden, 'Gender'])
+      expect(screen.queryByText(label)).not.toBeInTheDocument()
+  })
+
+  it('only Abiy gets sub-city and woreda', async () => {
+    clinicNamed('Dr Berhanu Belta Dental Clinic')
+    render(<NewPatientPage />)
+    expect(await screen.findByLabelText('Date of Birth')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Sub-city')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Woreda')).not.toBeInTheDocument()
   })
 })

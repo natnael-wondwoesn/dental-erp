@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { booksWithoutTimeSlot } from '@/lib/clinic-flags'
 import { prisma } from '@/lib/prisma'
 import { requireAuthAndRole } from '@/lib/api-helpers'
 import { handleCancellationWaitlist } from '@/lib/services/smart-scheduler'
@@ -133,7 +134,9 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
         },
       })
 
-      if (conflictingAppointment) {
+      const findHospital = () =>
+        prisma.hospital.findUnique({ where: { id: hospitalId }, select: { name: true } })
+      if (conflictingAppointment && !(await booksWithoutTimeSlot(findHospital))) {
         return NextResponse.json(
           { error: 'Doctor already has an appointment at this time' },
           { status: 409 }

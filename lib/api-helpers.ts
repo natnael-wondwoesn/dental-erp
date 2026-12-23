@@ -9,6 +9,8 @@ import { randomInt } from 'crypto'
 import {
   isAbiyReception,
   isAbiyReceptionApiPath,
+  isAbiyAdmin,
+  isAbiyAdminApiPath,
   isRestrictedDoctor,
   isRestrictedDoctorApiPath,
   isRestrictedReception,
@@ -139,13 +141,14 @@ export async function requireAuthAndRole(
     }
   }
 
-  if (user.role === 'RECEPTIONIST' || user.role === 'DOCTOR') {
+  if (user.role === 'RECEPTIONIST' || user.role === 'DOCTOR' || user.role === 'ADMIN') {
     // Some clinics limit a role to a few screens, so the other modules' APIs are closed to it too.
     const path = (await headers()).get('x-sunny-smile-request-path') || ''
     if (
       isRestrictedReceptionApiPath(path) ||
       isRestrictedDoctorApiPath(path) ||
-      isAbiyReceptionApiPath(path)
+      isAbiyReceptionApiPath(path) ||
+      isAbiyAdminApiPath(path)
     ) {
       const clinic = await prisma.hospital.findUnique({
         where: { id: hospitalId },
@@ -154,7 +157,8 @@ export async function requireAuthAndRole(
       const restricted =
         (isRestrictedReception(user.role, clinic?.name) && isRestrictedReceptionApiPath(path)) ||
         (isRestrictedDoctor(user.role, clinic?.name) && isRestrictedDoctorApiPath(path)) ||
-        (isAbiyReception(user.role, clinic?.name) && isAbiyReceptionApiPath(path))
+        (isAbiyReception(user.role, clinic?.name) && isAbiyReceptionApiPath(path)) ||
+        (isAbiyAdmin(user.role, clinic?.name) && isAbiyAdminApiPath(path))
       if (restricted)
         return {
           error: NextResponse.json({ error: 'Forbidden' }, { status: 403 }),
