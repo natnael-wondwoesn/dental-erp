@@ -54,6 +54,11 @@ class OwnerOperationTests(unittest.TestCase):
         args=run.call_args.args[0];data=json.loads(run.call_args.kwargs['data'])
         self.assertEqual(args[:6],['docker','exec','-i','-w','/app','client-a-app-1'])
         self.assertEqual(data['tenantId'],'clinic-a')
+    def test_user_create_forwards_the_mobile_number(self):
+        job=ops.validate(self.job('USER_CREATE',name='Test User',email='251911234567@phone.clinic-cms.invalid',phone='+251911234567',role='ADMIN',reason='Test create',encryptedPassword='a'*400))
+        with patch.object(ops,'container_state',return_value={'running':True}),patch.object(ops,'decrypt',return_value='$2b$12$'+'a'*53),patch.object(ops,'run',return_value=b'{}') as run:
+            ops.execute(job)
+        self.assertEqual(json.loads(run.call_args.kwargs['data'])['phone'],'+251911234567')
     def test_adapter_errors_cannot_expose_credentials(self):
         job=ops.validate(self.job('USER_LIST'))
         failure=subprocess.CalledProcessError(1,['node'],stderr=b'Invalid ORM query password: very-secret-hash')

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAuthAndRole } from '@/lib/api-helpers'
 import bcrypt from 'bcryptjs'
+import { normalizeEthiopianPhone } from '@/lib/public-booking'
 
 const PRIVATE_STAFF_FIELDS = new Set([
   'dateOfBirth',
@@ -114,13 +115,17 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       newPassword,
     } = body
 
+    // Sign-in matches canonical numbers; keep anything else as typed.
+    const storedPhone = phone && (normalizeEthiopianPhone(phone) ?? phone)
+
     // Update in transaction
     const result = await prisma.$transaction(async (tx) => {
-      // Update user if role or password changed
-      if (role || newPassword || isActive !== undefined) {
+      // The user row holds the sign-in number, so it follows the staff phone
+      if (role || newPassword || storedPhone || isActive !== undefined) {
         const userUpdateData: any = {}
 
         if (role) userUpdateData.role = role
+        if (storedPhone) userUpdateData.phone = storedPhone
         if (isActive !== undefined) userUpdateData.isActive = isActive
         if (newPassword) {
           userUpdateData.password = await bcrypt.hash(newPassword, 10)
@@ -141,7 +146,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         data: {
           ...(firstName && { firstName }),
           ...(lastName && { lastName }),
-          ...(phone && { phone }),
+          ...(storedPhone && { phone: storedPhone }),
           ...(alternatePhone !== undefined && { alternatePhone }),
           ...(dateOfBirth && { dateOfBirth: new Date(dateOfBirth) }),
           ...(gender && { gender }),
