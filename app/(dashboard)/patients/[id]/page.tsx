@@ -27,7 +27,7 @@ import { useTenantAccess } from '@/components/saas/tenant-access'
 import { useBtfanaClinic } from '@/hooks/use-btfana-clinic'
 import { useClinicMatch } from '@/hooks/use-clinic-match'
 import { XrayImages } from '@/components/xray/xray-images'
-import { isMelodyClinicName } from '@/lib/clinic-flags'
+import { isAbiyClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
 import { useGoldenClinic } from '@/hooks/use-golden-clinic'
 import { GoldenAssessmentsSection } from '@/components/patients/golden-assessments'
 import { FollowUpNotesSection } from '@/components/patients/golden-follow-ups'
@@ -48,6 +48,8 @@ type Patient = {
   age?: number | null
   gender?: string | null
   address?: string | null
+  subCity?: string | null
+  woreda?: string | null
   city?: string | null
   state?: string | null
   pincode?: string | null
@@ -103,6 +105,7 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
   const isBtfana = useBtfanaClinic()
   const isMelody = useClinicMatch(isMelodyClinicName)
   const isGolden = useGoldenClinic()
+  const isAbiy = useClinicMatch(isAbiyClinicName)
   const [assessmentOpen, setAssessmentOpen] = useState(false)
   const [assessmentRefresh, setAssessmentRefresh] = useState(0)
   const [patient, setPatient] = useState<Patient | null>(null)
@@ -312,6 +315,13 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
                   ['Birthday', birthday],
                   ['Phone number', patient.phone],
                   ['Street address', patient.address || 'Not provided'],
+                  ...(isAbiy
+                    ? [
+                        ['Age', String(patient.age ?? 'Not provided')],
+                        ['Sub-city', patient.subCity || 'Not provided'],
+                        ['Woreda', patient.woreda || 'Not provided'],
+                      ]
+                    : []),
                   ['City', patient.city || 'Not provided'],
                   ['ZIP code', patient.pincode || 'Not provided'],
                   ['Member status', 'Active member'],

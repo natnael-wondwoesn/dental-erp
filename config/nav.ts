@@ -40,7 +40,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { ProductTier } from '@/lib/product-tier'
-import { restrictedSegments } from '@/lib/clinic-flags'
+import { isHiddenSegment, restrictedSegments } from '@/lib/clinic-flags'
 import { modulesForPath, type ModuleId } from '@/lib/saas/catalog'
 
 export interface NavItem {
@@ -472,6 +472,7 @@ export function getNavigationForRole(
             (!item.roles || item.roles.includes(role)) &&
             (!item.platformOwnerOnly || isPlatformOwner) &&
             (!restricted || restricted.has(firstSegment(item.href))) &&
+            !isHiddenSegment(role, clinicName, firstSegment(item.href)) &&
             (!isPlatformControlPlane || item.platformOwnerOnly) &&
             (!modules ||
               item.platformOwnerOnly ||
@@ -530,7 +531,7 @@ export function isPathAllowedForRole(
   path: string,
   clinicName?: string | null
 ): boolean {
-  if (role === 'ADMIN') return true
+  if (role === 'ADMIN') return !isHiddenSegment(role, clinicName, firstSegment(path))
   if (path === '/settings/password') return true
   const restricted = restrictedSegments(role, clinicName)
   if (restricted) return restricted.has(firstSegment(path))

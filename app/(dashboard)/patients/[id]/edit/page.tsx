@@ -19,7 +19,7 @@ import { useToast } from '@/hooks/use-toast'
 import { ArrowLeft, Loader2, Save } from 'lucide-react'
 import { useBtfanaClinic } from '@/hooks/use-btfana-clinic'
 import { useClinicMatch } from '@/hooks/use-clinic-match'
-import { isMelodyClinicName } from '@/lib/clinic-flags'
+import { isAbiyClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
 
 const BLOOD_GROUPS = [
   { value: 'A_POSITIVE', label: 'A+' },
@@ -42,6 +42,7 @@ export default function EditPatientPage() {
   const isBtfana = useBtfanaClinic()
   // Melody records age and gender but not birth date or blood group.
   const melody = useClinicMatch(isMelodyClinicName)
+  const abiy = useClinicMatch(isAbiyClinicName)
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null)
 
   useEffect(() => {
@@ -62,6 +63,8 @@ export default function EditPatientPage() {
     alternatePhone: '',
     email: '',
     address: '',
+    subCity: '',
+    woreda: '',
     city: '',
     state: '',
     pincode: '',
@@ -92,6 +95,8 @@ export default function EditPatientPage() {
           alternatePhone: p.alternatePhone || '',
           email: p.email || '',
           address: p.address || '',
+          subCity: p.subCity || '',
+          woreda: p.woreda || '',
           city: p.city || '',
           state: p.state || '',
           pincode: p.pincode || '',
@@ -146,6 +151,8 @@ export default function EditPatientPage() {
       if (form.alternatePhone) payload.alternatePhone = form.alternatePhone
       if (form.email) payload.email = form.email
       if (form.address) payload.address = form.address
+      // Sent even when empty so a wrong value can be cleared.
+      if (abiy) Object.assign(payload, { subCity: form.subCity, woreda: form.woreda })
       if (form.city) payload.city = form.city
       if (form.state) payload.state = form.state
       if (form.pincode) payload.pincode = form.pincode
@@ -198,7 +205,13 @@ export default function EditPatientPage() {
     )
   }
 
-  if (loading || isBtfana === null || melody === null || (isBtfana && isAdmin === null)) {
+  if (
+    loading ||
+    isBtfana === null ||
+    melody === null ||
+    abiy === null ||
+    (isBtfana && isAdmin === null)
+  ) {
     return (
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
@@ -354,6 +367,28 @@ export default function EditPatientPage() {
                 rows={2}
               />
             </div>
+            {abiy && (
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="subCity">Sub-city</Label>
+                  <Input
+                    id="subCity"
+                    value={form.subCity}
+                    onChange={(e) => updateField('subCity', e.target.value)}
+                    placeholder="Sub-city"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="woreda">Woreda</Label>
+                  <Input
+                    id="woreda"
+                    value={form.woreda}
+                    onChange={(e) => updateField('woreda', e.target.value)}
+                    placeholder="Woreda"
+                  />
+                </div>
+              </>
+            )}
             {melody !== true && (
               <div className="space-y-2">
                 <Label htmlFor="city">City</Label>

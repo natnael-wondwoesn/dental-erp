@@ -77,6 +77,13 @@ export function isAbiyClinicName(name: string | null | undefined): boolean {
   return /\babiy\b/i.test(name ?? '')
 }
 
+/** Abiy books by day only: no time slot, so two visits may share a time. */
+export async function booksWithoutTimeSlot(
+  findName: () => Promise<{ name: string } | null | undefined>
+): Promise<boolean> {
+  return isAbiyClinicName((await findName())?.name)
+}
+
 /** Abiy doctors work with assessment and treatment, orthodontics and forms only. */
 export function isRestrictedDoctor(
   role: string | undefined,
@@ -130,6 +137,38 @@ const ABIY_RECEPTION_API =
 
 export function isAbiyReceptionApiPath(path: string): boolean {
   return ABIY_RECEPTION_API.test(path.split('?')[0])
+}
+
+/** Abiy does not use CRM, communications, sterilization or devices, so its admins do not see them. */
+export function isAbiyAdmin(
+  role: string | undefined,
+  clinicName: string | null | undefined
+): boolean {
+  return role === 'ADMIN' && isAbiyClinicName(clinicName)
+}
+
+const ABIY_ADMIN_HIDDEN_SEGMENTS: ReadonlySet<string> = new Set([
+  'communications',
+  'crm',
+  'sterilization',
+  'devices',
+])
+
+/** `loyalty`, `referrals` and `memberships` are the CRM screens' APIs. */
+const ABIY_ADMIN_API =
+  /^\/api\/(?:communications|crm|loyalty|referrals|memberships|sterilization|devices)(?:\/|$)/
+
+export function isAbiyAdminApiPath(path: string): boolean {
+  return ABIY_ADMIN_API.test(path.split('?')[0])
+}
+
+/** Areas removed from an account that otherwise keeps its full menu. */
+export function isHiddenSegment(
+  role: string | undefined,
+  clinicName: string | null | undefined,
+  segment: string
+): boolean {
+  return isAbiyAdmin(role, clinicName) && ABIY_ADMIN_HIDDEN_SEGMENTS.has(segment)
 }
 
 /** The only areas this account may open, or null when its role's usual menu applies. */

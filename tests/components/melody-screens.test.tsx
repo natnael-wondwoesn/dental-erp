@@ -92,7 +92,7 @@ describe('Melody screens', () => {
     expect(screen.getByText('Notes')).toBeInTheDocument()
     melody.unmount()
 
-    clinicNamed('D/R Abiy Special Dental Clinic')
+    clinicNamed('Dr Berhanu Belta Dental Clinic')
     render(ui(<NewAppointmentPage />))
     expect(await screen.findByText('Priority')).toBeInTheDocument()
     expect(screen.getByText('Chair Number')).toBeInTheDocument()

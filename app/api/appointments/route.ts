@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { booksWithoutTimeSlot } from '@/lib/clinic-flags'
+import { clinicClockTime } from '@/lib/patient-management'
 import { prisma } from '@/lib/prisma'
 import { requireAuthAndRole } from '@/lib/api-helpers'
 import { createRoom } from '@/lib/services/video.service'
@@ -188,7 +190,7 @@ export async function POST(request: NextRequest) {
       patientId,
       doctorId,
       scheduledDate,
-      scheduledTime,
+      scheduledTime: chosenTime,
       duration = 30,
       chairNumber,
       appointmentType = 'CONSULTATION',
@@ -197,6 +199,22 @@ export async function POST(request: NextRequest) {
       notes,
       isVirtual = false,
     } = body
+
+    const findHospital = () =>
+      prisma.hospital.findUnique({
+        where: { id: hospitalId },
+        select: { name: true, timezone: true },
+      })
+
+    // Clinics that book by day only: today gets the clinic's clock time, later days the morning.
+    let scheduledTime = chosenTime
+    if (!scheduledTime && scheduledDate && (await booksWithoutTimeSlot(findHospital))) {
+      const zone = (await findHospital())?.timezone
+      const today = new Intl.DateTimeFormat('en-CA', {
+        timeZone: zone || 'Africa/Addis_Ababa',
+      }).format(new Date())
+      scheduledTime = scheduledDate === today ? clinicClockTime(new Date(), zone) : '09:00'
+    }
 
     // Validate required fields
     if (!patientId || !doctorId || !scheduledDate || !scheduledTime) {
@@ -264,7 +282,7 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    if (existingAppointment) {
+    if (existingAppointment && !(await booksWithoutTimeSlot(findHospital))) {
       return NextResponse.json(
         { error: 'Doctor already has an appointment at this time' },
         { status: 409 }

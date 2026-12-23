@@ -5,7 +5,7 @@ import { useTenantAccess } from '@/components/saas/tenant-access'
 import { requiredAge, requiredGender } from '@/lib/hms/registration'
 import { useBtfanaClinic } from '@/hooks/use-btfana-clinic'
 import { useClinicMatch } from '@/hooks/use-clinic-match'
-import { isGoodNewsClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
+import { isAbiyClinicName, isGoodNewsClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
@@ -47,7 +47,9 @@ export default function NewPatientPage() {
   // btFana and Melody register only the essentials (phone and address; no birth date, blood group,
   // email, emergency contact...).
   const melody = useClinicMatch(isMelodyClinicName)
-  const slim = isBtfana === true || melody === true
+  // Abiy registers name, age, phone and address (with sub-city and woreda) and nothing else.
+  const abiy = useClinicMatch(isAbiyClinicName)
+  const slim = isBtfana === true || melody === true || abiy === true
 
   const [form, setForm] = useState({
     firstName: '',
@@ -60,6 +62,8 @@ export default function NewPatientPage() {
     alternatePhone: '',
     email: '',
     address: '',
+    subCity: '',
+    woreda: '',
     city: '',
     state: 'Addis Ababa',
     pincode: '',
@@ -84,6 +88,15 @@ export default function NewPatientPage() {
         variant: 'destructive',
         title: 'Validation Error',
         description: 'First name, last name, and phone are required.',
+      })
+      return
+    }
+
+    if (abiy && (!form.age || !form.address.trim())) {
+      toast({
+        variant: 'destructive',
+        title: 'Validation Error',
+        description: 'Age and address are required.',
       })
       return
     }
@@ -116,6 +129,8 @@ export default function NewPatientPage() {
       if (form.alternatePhone) payload.alternatePhone = form.alternatePhone
       if (form.email) payload.email = form.email
       if (form.address) payload.address = form.address
+      if (form.subCity) payload.subCity = form.subCity
+      if (form.woreda) payload.woreda = form.woreda
       if (form.city) payload.city = form.city
       if (form.state) payload.state = form.state
       if (form.pincode) payload.pincode = form.pincode
@@ -172,7 +187,7 @@ export default function NewPatientPage() {
         </div>
       </div>
 
-      {isBtfana === null || goodNews === null || melody === null ? (
+      {isBtfana === null || goodNews === null || melody === null || abiy === null ? (
         <div className="h-64" />
       ) : (
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -215,11 +230,11 @@ export default function NewPatientPage() {
                 </div>
               )}
               <div className="space-y-2">
-                <Label htmlFor="age">Age{ageRequired ? ' *' : ''}</Label>
+                <Label htmlFor="age">Age{ageRequired || abiy ? ' *' : ''}</Label>
                 <Input
                   id="age"
                   type="number"
-                  required={ageRequired}
+                  required={ageRequired || abiy === true}
                   value={form.age}
                   onChange={(e) => updateField('age', e.target.value)}
                   placeholder="Age"
@@ -227,19 +242,21 @@ export default function NewPatientPage() {
                   max="150"
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="gender">Gender{ageRequired ? ' *' : ''}</Label>
-                <Select value={form.gender} onValueChange={(v) => updateField('gender', v)}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select gender" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="MALE">Male</SelectItem>
-                    <SelectItem value="FEMALE">Female</SelectItem>
-                    {!ageRequired && <SelectItem value="OTHER">Other</SelectItem>}
-                  </SelectContent>
-                </Select>
-              </div>
+              {(!abiy || ageRequired) && (
+                <div className="space-y-2">
+                  <Label htmlFor="gender">Gender{ageRequired ? ' *' : ''}</Label>
+                  <Select value={form.gender} onValueChange={(v) => updateField('gender', v)}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select gender" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="MALE">Male</SelectItem>
+                      <SelectItem value="FEMALE">Female</SelectItem>
+                      {!ageRequired && <SelectItem value="OTHER">Other</SelectItem>}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
               {!slim && (
                 <div className="space-y-2">
                   <Label htmlFor="bloodGroup">Blood Group</Label>
@@ -306,15 +323,38 @@ export default function NewPatientPage() {
                 </div>
               )}
               <div className="space-y-2 md:col-span-2 lg:col-span-3">
-                <Label htmlFor="address">Address</Label>
+                <Label htmlFor="address">Address{abiy ? ' *' : ''}</Label>
                 <Textarea
                   id="address"
                   value={form.address}
                   onChange={(e) => updateField('address', e.target.value)}
                   placeholder="Enter full address"
+                  required={abiy === true}
                   rows={2}
                 />
               </div>
+              {abiy && (
+                <>
+                  <div className="space-y-2">
+                    <Label htmlFor="subCity">Sub-city</Label>
+                    <Input
+                      id="subCity"
+                      value={form.subCity}
+                      onChange={(e) => updateField('subCity', e.target.value)}
+                      placeholder="Sub-city"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="woreda">Woreda</Label>
+                    <Input
+                      id="woreda"
+                      value={form.woreda}
+                      onChange={(e) => updateField('woreda', e.target.value)}
+                      placeholder="Woreda"
+                    />
+                  </div>
+                </>
+              )}
               {!slim && (
                 <div className="space-y-2">
                   <Label htmlFor="city">City</Label>
@@ -352,7 +392,7 @@ export default function NewPatientPage() {
           </Card>
 
           {/* Additional Details */}
-          {!lean && melody !== true && (
+          {!lean && melody !== true && abiy !== true && (
             <Card>
               <CardHeader>
                 <CardTitle>Additional Details</CardTitle>
