@@ -1,6 +1,9 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useCanPermanentlyDelete } from '@/hooks/use-can-permanently-delete'
+import { useClinicMatch } from '@/hooks/use-clinic-match'
+import { isMelodyClinicName } from '@/lib/clinic-flags'
 import { useConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -86,6 +89,8 @@ interface PaginationInfo {
 export default function InvoicesPage() {
   const router = useRouter()
   const { confirm, ConfirmDialogComponent } = useConfirmDialog()
+  const canDelete = useCanPermanentlyDelete()
+  const isMelody = useClinicMatch(isMelodyClinicName) === true
   const [invoices, setInvoices] = useState<Invoice[]>([])
   const [loading, setLoading] = useState(true)
   const [pagination, setPagination] = useState<PaginationInfo>({
@@ -143,11 +148,20 @@ export default function InvoicesPage() {
   }
 
   const handleDelete = async (id: string) => {
-    const ok = await confirm({
-      title: 'Cancel Invoice',
-      description: 'Are you sure you want to delete/cancel this invoice?',
-      confirmLabel: 'Cancel Invoice',
-    })
+    const ok = await confirm(
+      canDelete
+        ? {
+            title: 'Delete Invoice',
+            description:
+              'This permanently deletes the invoice and any payments recorded on it. It cannot be undone.',
+            confirmLabel: 'Delete permanently',
+          }
+        : {
+            title: 'Cancel Invoice',
+            description: 'Are you sure you want to delete/cancel this invoice?',
+            confirmLabel: 'Cancel Invoice',
+          }
+    )
     if (!ok) return
 
     try {
@@ -398,13 +412,16 @@ export default function InvoicesPage() {
                               </DropdownMenuItem>
                             )}
                             <DropdownMenuSeparator />
-                            {invoice.status !== 'PAID' && invoice.status !== 'CANCELLED' && (
+                            {(canDelete ||
+                              (!isMelody &&
+                                invoice.status !== 'PAID' &&
+                                invoice.status !== 'CANCELLED')) && (
                               <DropdownMenuItem
                                 onClick={() => handleDelete(invoice.id)}
                                 className="text-red-600"
                               >
                                 <Trash2 className="h-4 w-4 mr-2" />
-                                Cancel Invoice
+                                {canDelete ? 'Delete Invoice' : 'Cancel Invoice'}
                               </DropdownMenuItem>
                             )}
                           </DropdownMenuContent>

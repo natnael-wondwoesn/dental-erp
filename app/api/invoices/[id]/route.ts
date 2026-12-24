@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAuthAndRole } from '@/lib/api-helpers'
+import { canPermanentlyDelete } from '@/lib/clinic-flags'
+import { purgeInvoices } from '@/lib/services/delete-records'
 import { calculateInvoiceTotals } from '@/lib/billing-utils'
 import { z } from 'zod'
 import { DiscountType, InvoiceStatus } from '@prisma/client'
@@ -312,6 +314,36 @@ export async function DELETE(
 
     if (!existingInvoice) {
       return NextResponse.json({ error: 'Invoice not found' }, { status: 404 })
+    }
+
+    const clinic = await prisma.hospital.findUnique({
+      where: { id: hospitalId },
+      select: { name: true },
+    })
+    if (canPermanentlyDelete(session.user.role, clinic?.name)) {
+      await prisma.$transaction(async (tx) => {
+        await purgeInvoices(tx, [id])
+        await tx.auditLog.create({
+          data: {
+            hospitalId,
+            userId: session.user.id,
+            action: 'DELETE',
+            entityType: 'Invoice',
+            entityId: id,
+            oldValues: JSON.stringify({
+              invoiceNo: existingInvoice.invoiceNo,
+              totalAmount: existingInvoice.totalAmount,
+              paidAmount: existingInvoice.paidAmount,
+              payments: existingInvoice.payments.map((p) => ({
+                paymentNo: p.paymentNo,
+                amount: p.amount,
+                status: p.status,
+              })),
+            }),
+          },
+        })
+      })
+      return NextResponse.json({ message: 'Invoice deleted permanently' })
     }
 
     // If there are any completed payments, don't delete - just cancel

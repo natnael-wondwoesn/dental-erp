@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, useEffect, use } from 'react'
+import { useCanPermanentlyDelete } from '@/hooks/use-can-permanently-delete'
+import { useConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
@@ -55,6 +57,7 @@ import {
   Copy,
   Check,
   Loader2,
+  Trash2,
 } from 'lucide-react'
 import {
   invoiceStatusConfig,
@@ -150,6 +153,8 @@ interface Invoice {
 export default function InvoiceDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const router = useRouter()
+  const canDelete = useCanPermanentlyDelete()
+  const { confirm, ConfirmDialogComponent } = useConfirmDialog()
   const searchParams = useSearchParams()
   const showPaymentDialog = searchParams.get('action') === 'payment'
 
@@ -298,6 +303,20 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
     }
   }
 
+  const handleDelete = async () => {
+    const ok = await confirm({
+      title: 'Delete Invoice',
+      description:
+        'This permanently deletes the invoice and any payments recorded on it. It cannot be undone.',
+      confirmLabel: 'Delete permanently',
+    })
+    if (!ok) return
+
+    const response = await fetch(`/api/invoices/${id}`, { method: 'DELETE' }).catch(() => null)
+    if (response?.ok) router.push('/billing/invoices')
+    else window.alert('Unable to delete this invoice. Please try again.')
+  }
+
   if (loading) {
     return (
       <div className="space-y-6">
@@ -331,6 +350,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
 
   return (
     <div className="space-y-6">
+      {ConfirmDialogComponent}
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
@@ -352,6 +372,12 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
             <Printer className="h-4 w-4 mr-2" />
             Print
           </Button>
+          {canDelete && (
+            <Button variant="outline" className="text-red-600" onClick={handleDelete}>
+              <Trash2 className="h-4 w-4 mr-2" />
+              Delete invoice
+            </Button>
+          )}
           {['DRAFT', 'PENDING', 'PARTIALLY_PAID', 'OVERDUE'].includes(invoice.status) && (
             <Button variant="outline" asChild>
               <Link href={`/billing/invoices/${invoice.id}/edit`}>
