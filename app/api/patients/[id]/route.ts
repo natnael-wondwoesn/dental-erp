@@ -1,3 +1,6 @@
+import { canPermanentlyDelete, isMelodyClinicName } from '@/lib/clinic-flags'
+import { purgePatient } from '@/lib/services/delete-records'
+import { getStorage, toStorageKey } from '@/lib/storage'
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuthAndRole } from '@/lib/api-helpers'
 import { isBtfanaClinicName } from '@/lib/clinic-flags'
@@ -253,7 +256,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
 // DELETE /api/patients/[id] - Soft delete a patient
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { error, hospitalId } = await requireAuthAndRole()
+  const { error, hospitalId, session } = await requireAuthAndRole()
 
   if (error || !hospitalId) {
     return error || NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -268,6 +271,41 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
 
     if (!patient) {
       return NextResponse.json({ error: 'Patient not found' }, { status: 404 })
+    }
+
+    const clinic = await prisma.hospital.findUnique({
+      where: { id: hospitalId },
+      select: { name: true },
+    })
+    if (isMelodyClinicName(clinic?.name)) {
+      if (!canPermanentlyDelete(session.user.role, clinic?.name)) {
+        return NextResponse.json({ error: 'Only an admin can delete patients' }, { status: 403 })
+      }
+
+      const files = await prisma.$transaction(async (tx) => {
+        const paths = await purgePatient(tx, hospitalId, id)
+        await tx.auditLog.create({
+          data: {
+            hospitalId,
+            userId: session.user.id,
+            action: 'DELETE',
+            entityType: 'Patient',
+            entityId: id,
+            oldValues: JSON.stringify({ patientId: patient.patientId }),
+          },
+        })
+        return paths
+      })
+      // The records are gone; a file that cannot be removed must not report the delete as failed.
+      for (const filePath of files) {
+        try {
+          await getStorage().delete(toStorageKey(filePath))
+        } catch (error) {
+          console.error('Could not delete a patient file:', error)
+        }
+      }
+
+      return NextResponse.json({ success: true, message: 'Patient deleted permanently' })
     }
 
     // Cancel any pending/scheduled appointments for this patient

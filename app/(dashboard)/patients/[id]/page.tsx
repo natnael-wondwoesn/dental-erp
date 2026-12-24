@@ -19,7 +19,10 @@ import {
   CheckCircle2,
   Loader2,
   Stethoscope,
+  Trash2,
 } from 'lucide-react'
+import { useCanPermanentlyDelete } from '@/hooks/use-can-permanently-delete'
+import { useConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useLanguage } from '@/lib/i18n'
 import { getCurrentUser } from '@/lib/api-client'
 import { isAbiyReception } from '@/lib/clinic-flags'
@@ -100,6 +103,8 @@ const BTFANA_HIDDEN_DETAILS = ['Birthday', 'Street address', 'City', 'ZIP code']
 export default function PatientDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const router = useRouter()
+  const canDelete = useCanPermanentlyDelete()
+  const { confirm, ConfirmDialogComponent } = useConfirmDialog()
   const { t } = useLanguage()
   const access = useTenantAccess()
   const isBtfana = useBtfanaClinic()
@@ -187,6 +192,21 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
     }
   }
 
+  const deletePatient = async () => {
+    const ok = await confirm({
+      title: t('Delete patient'),
+      description: t(
+        'This permanently deletes the patient with their appointments, treatments, invoices, payments and files. It cannot be undone.'
+      ),
+      confirmLabel: t('Delete permanently'),
+    })
+    if (!ok) return
+
+    const response = await fetch(`/api/patients/${id}`, { method: 'DELETE' }).catch(() => null)
+    if (response?.ok) router.push('/patients')
+    else window.alert(t('Unable to delete this patient. Please try again.'))
+  }
+
   if (loadError) {
     return <p className="p-6 text-sm text-destructive">Unable to load this patient record.</p>
   }
@@ -221,6 +241,7 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
 
   return (
     <div className="patient-360 -m-4 min-h-full bg-[#f3f7fc] p-4 text-[#111827] md:-m-6 md:p-7">
+      {ConfirmDialogComponent}
       <div className="mx-auto max-w-[1480px]">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
           <button
@@ -277,6 +298,15 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
               >
                 <Edit3 className="h-4 w-4" /> {t('Edit patient')}
               </Link>
+            )}
+            {canDelete && (
+              <button
+                type="button"
+                onClick={deletePatient}
+                className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-600 shadow-sm"
+              >
+                <Trash2 className="h-4 w-4" /> {t('Delete patient')}
+              </button>
             )}
           </div>
         </div>

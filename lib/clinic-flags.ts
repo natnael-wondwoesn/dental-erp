@@ -181,3 +181,11 @@ export function restrictedSegments(
   if (isAbiyReception(role, clinicName)) return ABIY_RECEPTION_SEGMENTS
   return null
 }
+
+/** Melody admins delete patients and invoices for good; no other Melody role may delete them. */
+export function canPermanentlyDelete(
+  role: string | undefined,
+  clinicName: string | null | undefined
+): boolean {
+  return role === 'ADMIN' && isMelodyClinicName(clinicName)
+}
