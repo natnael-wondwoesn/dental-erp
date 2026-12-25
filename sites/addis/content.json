@@ -1,0 +1,140 @@
+{
+  "_note": "Everything the site says comes from this file. An empty value is a detail the clinic has not given yet: the page leaves it out. Amharic text needs the clinic's approval. Procedure names come from the clinic's price list (ops/platform-worker/import_dr_addis_procedures.cjs); prices are not published.",
+  "site": {
+    "domain": "draddis.dental.clinic-cms.cc",
+    "apiBase": "https://addis.dental.clinic-cms.cc",
+    "clinicSlug": "addis",
+    "telegramBot": "",
+    "placeholderPhoto": true
+  },
+  "clinic": {
+    "name": { "en": "Dr Addis Speciality Clinic", "am": "ዶ/ር አዲስ ስፔሻሊቲ የጥርስ ህክምና ክሊኒክ" },
+    "short": { "en": "Dr Addis", "am": "ዶ/ር አዲስ" },
+    "city": { "en": "Addis Ababa", "am": "አዲስ አበባ" },
+    "phone": "+251901215757",
+    "phoneShown": "0901 21 57 57",
+    "email": "",
+    "address": { "en": "", "am": "" },
+    "hours": { "en": "", "am": "" },
+    "mapUrl": ""
+  },
+  "doctor": {
+    "name": { "en": "Dr Addisalem Adeyo", "am": "ዶ/ር አዲሳለም አደዮ" },
+    "title": { "en": "Dental Surgeon", "am": "የጥርስ ቀዶ ሐኪም" },
+    "bio": { "en": "", "am": "" },
+    "photo": ""
+  },
+  "groups": [
+    {
+      "id": "cosmetic",
+      "name": { "en": "Cosmetic dentistry", "am": "የጥርስ ውበት" },
+      "blurb": {
+        "en": "Whitening, veneers and smile makeovers.",
+        "am": "ጥርስ ማንጣት፣ ቬኒር እና የፈገግታ ማስዋብ።"
+      },
+      "items": [
+        ["Teeth whitening", "ጥርስ ማንጣት"],
+        ["Dental bonding for chips and cracks", "የተሰበረና የተሰነጠቀ ጥርስ ማስተካከል (ቦንዲንግ)"],
+        ["Gum contouring and smile makeovers", "የድድ ቅርጽ ማስተካከልና የፈገግታ ማስዋብ"],
+        ["Porcelain or zirconium veneer", "ፖርሲሊን ወይም ዚርኮኒየም ቬኒር"],
+        ["Composite veneer", "ኮምፖዚት ቬኒር"]
+      ]
+    },
+    {
+      "id": "braces",
+      "name": { "en": "Braces and alignment", "am": "ብሬስና ጥርስ ማስተካከል" },
+      "blurb": { "en": "Braces, clear aligners and retainers.", "am": "ብሬስ፣ ግልጽ አላይነር እና ሪቴይነር።" },
+      "items": [
+        ["Metal braces", "የብረት ብሬስ"],
+        ["Ceramic braces", "ሴራሚክ ብሬስ"],
+        ["Lingual braces", "ውስጣዊ (ሊንጓል) ብሬስ"],
+        ["Clear aligners (Invisalign, ClearCorrect)", "ግልጽ አላይነር (Invisalign, ClearCorrect)"],
+        ["Retainers", "ሪቴይነር"]
+      ]
+    },
+    {
+      "id": "implants",
+      "name": { "en": "Implants and oral surgery", "am": "የጥርስ ተከላና ቀዶ ህክምና" },
+      "blurb": {
+        "en": "Implants, extractions and bone grafting.",
+        "am": "የጥርስ ተከላ፣ ነቀላ እና የአጥንት ንቅለ ተከላ።"
+      },
+      "items": [
+        ["Dental implant placement", "የጥርስ ተከላ"],
+        ["Bone grafting and sinus lifts", "የአጥንት ንቅለ ተከላና ሳይነስ ሊፍት"],
+        ["Tooth extractions (simple and surgical)", "ጥርስ ነቀላ (ቀላልና በቀዶ ህክምና)"],
+        ["Wisdom teeth removal", "የጥበብ ጥርስ ነቀላ"]
+      ]
+    },
+    {
+      "id": "restore",
+      "name": { "en": "Fillings, crowns and dentures", "am": "ሙሊት፣ ክራውንና ሰው ሠራሽ ጥርስ" },
+      "blurb": { "en": "Repairing and replacing teeth.", "am": "ጥርስን መጠገንና መተካት።" },
+      "items": [
+        ["Dental fillings (composite)", "የጥርስ ሙሊት (ኮምፖዚት)"],
+        ["Crowns and bridges (ceramics)", "ክራውንና ብሪጅ (ሴራሚክ)"],
+        ["Inlays and onlays", "ኢንሌይና ኦንሌይ"],
+        ["Porcelain or zirconium", "ፖርሲሊን ወይም ዚርኮኒየም"],
+        ["Ceramic", "ሴራሚክ"],
+        ["Metal alloys", "የብረት ቅይጥ"],
+        ["Composite resin", "ኮምፖዚት ሬዚን"],
+        ["Complete dentures", "ሙሉ ሰው ሠራሽ ጥርስ"],
+        ["Partial dentures", "ከፊል ሰው ሠራሽ ጥርስ"],
+        ["Flexible dentures", "ተጣጣፊ ሰው ሠራሽ ጥርስ"],
+        ["Implant-supported dentures", "በተከላ የሚደገፍ ሰው ሠራሽ ጥርስ"],
+        ["Denture adjustments and repairs", "ሰው ሠራሽ ጥርስ ማስተካከልና መጠገን"]
+      ]
+    },
+    {
+      "id": "gums",
+      "name": { "en": "Gum care", "am": "የድድ ህክምና" },
+      "blurb": { "en": "Deep cleaning and gum disease care.", "am": "ጥልቅ ጽዳትና የድድ በሽታ ህክምና።" },
+      "items": [
+        ["Scaling and root planing (deep cleaning)", "ስኬሊንግና ጥልቅ የጥርስ ጽዳት"],
+        ["Gum graft surgery for recession", "ለሚሸሽ ድድ የድድ ንቅለ ተከላ"],
+        ["Periodontal disease management", "የድድ በሽታ ክትትልና ህክምና"],
+        ["Treatment for bad breath", "የአፍ ጠረን ህክምና"]
+      ]
+    },
+    {
+      "id": "root",
+      "name": { "en": "Root canal care", "am": "የጥርስ ሥር ህክምና" },
+      "blurb": { "en": "Saving a tooth from the inside.", "am": "ጥርስን ከውስጥ ማዳን።" },
+      "items": [
+        ["Root canal therapy", "የጥርስ ሥር ህክምና"],
+        ["Pulpotomy and pulpectomy", "ፐልፖቶሚና ፐልፔክቶሚ"],
+        ["Treatment for dental abscesses", "የጥርስ መግል ህክምና"]
+      ]
+    },
+    {
+      "id": "children",
+      "name": { "en": "Children's dentistry", "am": "የህፃናት የጥርስ ህክምና" },
+      "blurb": { "en": "Gentle exams and early care.", "am": "ለህፃናት ምቹ ምርመራና ቅድመ ክትትል።" },
+      "items": [
+        ["Child-friendly exams and cleanings", "ለህፃናት ምቹ ምርመራና ጽዳት"],
+        ["Habit counselling (thumb-sucking, pacifiers)", "የልማድ ምክር (ጣት መጥባት፣ ማባበያ)"],
+        ["Early orthodontic assessments", "ቅድመ የጥርስ አሰላለፍ ግምገማ"],
+        ["Milk teeth extraction", "የወተት ጥርስ ነቀላ"],
+        ["Pulpotomy for children", "የህፃናት ፐልፖቶሚ"],
+        ["Space maintainers", "የጥርስ ቦታ ጠባቂ"]
+      ]
+    },
+    {
+      "id": "urgent",
+      "name": { "en": "Emergencies, scans and guards", "am": "ድንገተኛ፣ ምስልና መከላከያ" },
+      "blurb": {
+        "en": "Toothache, broken teeth, imaging and night guards.",
+        "am": "የጥርስ ህመም፣ የተሰበረ ጥርስ፣ ምስል እና የሌሊት መከላከያ።"
+      },
+      "items": [
+        ["Severe toothache or infection", "ከባድ የጥርስ ህመም ወይም ኢንፌክሽን"],
+        ["Knocked-out or broken teeth", "የወለቀ ወይም የተሰበረ ጥርስ"],
+        ["Emergency repairs for restorations", "የሙሊትና ክራውን ድንገተኛ ጥገና"],
+        ["Digital X-rays and 3D imaging (CBCT scans)", "ዲጂታል ኤክስሬይና 3D ምስል (CBCT)"],
+        ["Intraoral cameras and digital impressions", "የአፍ ውስጥ ካሜራና ዲጂታል ቅርጽ"],
+        ["Custom occlusal splints", "በልክ የሚሠራ ኦክሉዛል ስፕሊንት"],
+        ["Night guards for teeth grinding", "ለጥርስ ማፋጨት የሌሊት መከላከያ"]
+      ]
+    }
+  ]
+}
