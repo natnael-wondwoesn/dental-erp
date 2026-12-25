@@ -1,13 +1,13 @@
-# Inlines the shared fonts and the clinic logo so hero.html opens on its own: python3 build.py
-import base64, pathlib, re
+# Inlines the logo and a placeholder photo so hero.html opens on its own (macOS): python3 build.py
+import base64, pathlib, subprocess, tempfile
 
 here = pathlib.Path(__file__).parent
-b64 = lambda p: base64.b64encode((here / p).read_bytes()).decode()
-css = re.sub(
-    r"url\(['\"]?(?:\./)?fonts/([^'\")]+)['\"]?\)",
-    lambda m: f"url(data:font/woff2;base64,{b64('../../_shared/fonts/' + m[1])})",
-    (here / '../../_shared/fonts.css').read_text(),
-)
-page = (here / 'source.html').read_text().replace('/*FONTS*/', css)
-page = page.replace('/*LOGO*/', 'data:image/png;base64,' + b64('../../../public/assets/dr-addis-logo.png'))
+assets = here / '../../../public/assets'
+uri = lambda kind, p: f"data:image/{kind};base64,{base64.b64encode(p.read_bytes()).decode()}"
+with tempfile.TemporaryDirectory() as tmp:
+    photo = pathlib.Path(tmp) / 'photo.jpg'
+    subprocess.run(['sips', '-Z', '1400', '-s', 'format', 'jpeg', '-s', 'formatOptions', '60',
+                    str(assets / 'dentix-hero-ethiopia.png'), '--out', str(photo)], check=True, capture_output=True)
+    page = (here / 'source.html').read_text()
+    page = page.replace('/*LOGO*/', uri('png', assets / 'dr-addis-logo.png')).replace('/*PHOTO*/', uri('jpeg', photo))
 (here / 'hero.html').write_text(page)
