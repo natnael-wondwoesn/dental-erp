@@ -115,8 +115,8 @@ const PRIVACY = [
       'ክሊኒኩ መረጃውን ቀጠሮዎን ለማዘጋጀትና ለማረጋገጥ ይጠቀምበታል። ለማስተካከል ወይም ለማስወገድ ይደውሉ።',
     ],
     [
-      'Fonts are loaded from Google Fonts, so Google receives your internet address when a page opens.',
-      'ፊደላት ከGoogle Fonts ስለሚጫኑ ገጹ ሲከፈት Google የኢንተርኔት አድራሻዎን ያገኛል።',
+      'Amharic pages load their lettering from Google Fonts, so Google receives your internet address when one opens.',
+      'የአማርኛ ገጾች ፊደላቸውን ከGoogle Fonts ስለሚጭኑ ሲከፈቱ Google የኢንተርኔት አድራሻዎን ያገኛል።',
     ],
   ],
 ]
@@ -275,9 +275,7 @@ ${cta}`,
 <meta property="og:image" content="${base}/assets/hero-1600.jpg">
 <meta name="theme-color" content="#14476b">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500&family=Be+Vietnam+Pro:wght@300;400;500;600&family=Noto+Serif+Ethiopic:wght@400;500&display=swap">
-<link rel="stylesheet" href="/assets/site.css">
+${lang === 'am' ? '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+Ethiopic:wght@400;500&display=swap">\n' : ''}<link rel="stylesheet" href="/assets/site.css">
 <script>document.documentElement.classList.add('js')</script>
 <script src="/assets/site.js" defer></script>
 ${key === 'book' ? '<script src="/assets/book.js" defer></script>\n' : ''}<script type="application/ld+json">${JSON.stringify(ld)}</script>

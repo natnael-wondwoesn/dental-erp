@@ -43,6 +43,12 @@ describe('Dr Addis website', () => {
     }
   })
 
+  it('serves its Latin fonts itself', () => {
+    expect(read('index.html')).not.toMatch(/fonts\.(googleapis|gstatic)/)
+    for (const [, font] of read('assets/site.css').matchAll(/url\((fonts\/[^)]+)\)/g))
+      expect(existsSync(path.join(out, 'assets', font)), font).toBe(true)
+  })
+
   it('stays within the first-load budget', () => {
     const gz = (file: string) => gzipSync(readFileSync(path.join(out, file))).length
     // Home page without the hero photo and web fonts: 60 KB compressed.

@@ -14,8 +14,8 @@ one-time steps in `ops/landing/README.md`.
 
 - Replace `assets/hero-*.jpg`, a placeholder made from `public/assets/dentix-hero-ethiopia.png`,
   with the clinic's own photo and set `site.placeholderPhoto` to `false`.
-- Self-host Playfair Display and Be Vietnam Pro (both SIL Open Font License) in place of the Google
-  Fonts link, and remove the Google Fonts sentence from the privacy page. This departs from the
-  Inter and Poppins rule in `sites/README.md`: the owner asked for a different font here.
+- Amharic pages still load Noto Serif Ethiopic from Google Fonts. Playfair Display and Be Vietnam
+  Pro (both SIL Open Font License) are in `assets/fonts/`. They depart from the Inter and Poppins
+  rule in `sites/README.md`: the owner asked for a different font here.
 - Have the clinic approve the Amharic text, and set its working hours in the clinic app (without
   them, booking offers 09:00 to 21:00).
