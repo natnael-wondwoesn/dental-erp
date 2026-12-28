@@ -1,3 +1,4 @@
+import { nextCardNumber } from '@/lib/patient-card-number'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAuthAndRole, checkPatientLimit } from '@/lib/api-helpers'
@@ -179,7 +180,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Generate patient ID for this hospital
-    const patientId = await generatePatientId(hospitalId)
+    const patientId = (await nextCardNumber(hospitalId)) ?? (await generatePatientId(hospitalId))
 
     // Create patient with medical history
     const patient = await prisma.patient.create({

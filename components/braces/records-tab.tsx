@@ -1,5 +1,6 @@
 'use client'
 
+import { useXrayCategories } from '@/hooks/use-xray-categories'
 import { useState } from 'react'
 import { Loader2, Trash2, Upload } from 'lucide-react'
 
@@ -24,7 +25,8 @@ export const mediaUrl = (patientId: string, documentId: string) =>
 
 function MediaSection({ ctx, kind }: { ctx: WorkspaceCtx; kind: 'PHOTO' | 'XRAY' }) {
   const { toast } = useToast()
-  const categories = kind === 'PHOTO' ? PHOTO_CATEGORIES : XRAY_CATEGORIES
+  const xrays = useXrayCategories()
+  const categories = kind === 'PHOTO' ? PHOTO_CATEGORIES : xrays
   const [category, setCategory] = useState('')
   const [stage, setStage] = useState('')
   const [capturedAt, setCapturedAt] = useState(localToday())
@@ -87,7 +89,7 @@ function MediaSection({ ctx, kind }: { ctx: WorkspaceCtx; kind: 'PHOTO' | 'XRAY'
     if (res.ok) await ctx.reload()
   }
 
-  const grouped = categories
+  const grouped = (kind === 'PHOTO' ? PHOTO_CATEGORIES : XRAY_CATEGORIES)
     .map((c) => ({ c, list: items.filter((m) => m.category === c) }))
     .filter((g) => g.list.length)
 

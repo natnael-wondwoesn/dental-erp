@@ -1,5 +1,6 @@
 'use client'
 
+import { useXrayCategories } from '@/hooks/use-xray-categories'
 import { useEffect, useState } from 'react'
 import { Loader2, Pencil } from 'lucide-react'
 
@@ -80,6 +81,7 @@ export function InfoPanel({
   })
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
+  const xrays = useXrayCategories()
   const [form, setForm] = useState({
     title: '',
     category: '',
@@ -113,7 +115,11 @@ export function InfoPanel({
 
   const visit = visits.find((v) => v.id === item.relatedVisitId)
   const uploadedBy = [...history].reverse().find((h) => h.label === 'Image uploaded')?.by
-  const categories = item.kind === 'PHOTO' ? PHOTO_CATEGORIES : XRAY_CATEGORIES
+  // An older image keeps its own type in the list, so editing it does not relabel it.
+  const categories =
+    item.kind === 'PHOTO'
+      ? PHOTO_CATEGORIES
+      : XRAY_CATEGORIES.filter((c) => xrays.includes(c) || c === item.category)
   const field = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm'
 
   async function save() {

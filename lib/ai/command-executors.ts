@@ -4,6 +4,7 @@
  * the /api/ai/chat route (conversational action execution).
  */
 
+import { nextCardNumber } from '@/lib/patient-card-number'
 import { prisma } from '@/lib/prisma'
 import { assertModuleWrite, saasEnforcement } from '@/lib/saas/server'
 
@@ -110,7 +111,8 @@ export async function execCreatePatient(params: Record<string, string>, hospital
     }
   }
 
-  const patientId = await nextNumber(hospitalId, 'patient', 'PAT')
+  const patientId =
+    (await nextCardNumber(hospitalId)) ?? (await nextNumber(hospitalId, 'patient', 'PAT'))
 
   const patient = await prisma.patient.create({
     data: {
