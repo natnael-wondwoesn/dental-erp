@@ -56,6 +56,8 @@ import {
 } from '@/components/ui/alert-dialog'
 import { useToast } from '@/hooks/use-toast'
 import { ExportMenu } from '@/components/ui/export-menu'
+import { useClinicMatch } from '@/hooks/use-clinic-match'
+import { isAbiyClinicName } from '@/lib/clinic-flags'
 
 interface Staff {
   id: string
@@ -102,6 +104,7 @@ const roleLabels: Record<string, string> = {
 export default function StaffPage() {
   const router = useRouter()
   const { toast } = useToast()
+  const isAbiy = useClinicMatch(isAbiyClinicName)
   const [staff, setStaff] = useState<Staff[]>([])
   const [loading, setLoading] = useState(true)
   const [pagination, setPagination] = useState<PaginationInfo>({
@@ -199,6 +202,11 @@ export default function StaffPage() {
           <p className="text-muted-foreground">Manage staff members, roles, and permissions</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {isAbiy && (
+            <Button asChild>
+              <Link href="/staff/activity">Who did what</Link>
+            </Button>
+          )}
           <ExportMenu
             filename="staff"
             getData={() =>
