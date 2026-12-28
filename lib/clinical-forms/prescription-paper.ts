@@ -1,6 +1,7 @@
 import type { MedicalCertificateClinic } from './medical-certificate'
 import { resolveClinicName } from '@/lib/branding'
-import { isDrAddisClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
+import { renderAbiyPrescriptionHtml } from './abiy-forms'
+import { isAbiyClinicName, isDrAddisClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
 import { renderDrAddisPrescriptionHtml } from './dr-addis-forms'
 import { renderMelodyPrescriptionHtml } from './melody-forms'
 
@@ -65,6 +66,7 @@ export function renderPrescriptionPaperHtml(
   clinic: MedicalCertificateClinic,
   options: { digital?: boolean } = {}
 ): string {
+  if (isAbiyClinicName(clinic.name)) return renderAbiyPrescriptionHtml(data)
   if (isMelodyClinicName(clinic.name)) return renderMelodyPrescriptionHtml(data, clinic)
   if (isDrAddisClinicName(clinic.name))
     return renderDrAddisPrescriptionHtml(data, clinic, options.digital)

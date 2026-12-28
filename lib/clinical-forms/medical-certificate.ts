@@ -1,5 +1,6 @@
 import { resolveClinicName } from '@/lib/branding'
-import { isDrAddisClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
+import { renderAbiyCertificateHtml } from './abiy-forms'
+import { isAbiyClinicName, isDrAddisClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
 import { renderDrAddisCertificateHtml } from './dr-addis-forms'
 import { renderMelodyCertificateHtml } from './melody-forms'
 
@@ -61,6 +62,7 @@ export function renderMedicalCertificateHtml(
   clinic: MedicalCertificateClinic,
   options: { digital?: boolean } = {}
 ): string {
+  if (isAbiyClinicName(clinic.name)) return renderAbiyCertificateHtml(data)
   if (isMelodyClinicName(clinic.name)) return renderMelodyCertificateHtml(data, clinic)
   if (isDrAddisClinicName(clinic.name))
     return renderDrAddisCertificateHtml(data, clinic, options.digital)
