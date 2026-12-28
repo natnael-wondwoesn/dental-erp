@@ -110,6 +110,8 @@ export async function POST(request: NextRequest) {
       age: age ? String(age) : '',
       cardNo: patient.patientId,
       city: input.city || patient.city || '',
+      subCity: input.subCity || patient.subCity || '',
+      woreda: input.woreda || patient.woreda || '',
       physicianName: `${staff.firstName} ${staff.lastName}`,
       physicianQualification: staff.qualification || staff.specialization || 'Dental Surgeon',
       physicianRegistration: staff.licenseNumber || '',

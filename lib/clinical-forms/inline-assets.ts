@@ -10,11 +10,11 @@ const TYPES: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpe
  */
 export function inlineClinicAssets(html: string): string {
   return html.replace(
-    /src="\/assets\/([\w.-]+\.(png|jpe?g))"/gi,
-    (match, name: string, ext: string) => {
+    /(src|href)="\/assets\/([\w.-]+\.(png|jpe?g))"/gi,
+    (match, attr: string, name: string, ext: string) => {
       try {
         const bytes = readFileSync(path.join(process.cwd(), 'public', 'assets', name))
-        return `src="data:${TYPES[ext.toLowerCase()]};base64,${bytes.toString('base64')}"`
+        return `${attr}="data:${TYPES[ext.toLowerCase()]};base64,${bytes.toString('base64')}"`
       } catch {
         return match
       }
