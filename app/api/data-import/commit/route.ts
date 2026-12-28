@@ -1,3 +1,4 @@
+import { nextCardNumber } from '@/lib/patient-card-number'
 import { NextRequest, NextResponse } from 'next/server'
 import { getStorage, toStorageKey } from '@/lib/storage'
 import { requireAuthAndRole } from '@/lib/api-helpers'
@@ -252,7 +253,9 @@ async function importPatients(
   for (const row of rows) {
     try {
       const patientId =
-        row.patientId || (await generateId(hospitalId, 'patient', 'PAT', 'patientId'))
+        row.patientId ||
+        (await nextCardNumber(hospitalId)) ||
+        (await generateId(hospitalId, 'patient', 'PAT', 'patientId'))
 
       // Handle name splitting: if firstName contains space and no lastName, split it
       let firstName = row.firstName || ''

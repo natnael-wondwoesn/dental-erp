@@ -1,5 +1,6 @@
 'use client'
 
+import { useXrayCategories } from '@/hooks/use-xray-categories'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AlertCircle, CheckCircle2, Loader2, Upload, X } from 'lucide-react'
 
@@ -62,6 +63,7 @@ export function UploadDialog({
   onDone: () => Promise<void> | void
 }) {
   const { toast } = useToast()
+  const xrays = useXrayCategories()
   const [rows, setRows] = useState<Row[]>([])
   const [rejected, setRejected] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
@@ -285,7 +287,7 @@ export function UploadDialog({
                     ))}
                   </optgroup>
                   <optgroup label="Radiographs">
-                    {XRAY_CATEGORIES.map((c) => (
+                    {xrays.map((c) => (
                       <option key={c} value={c}>
                         {labelOf(c)}
                       </option>

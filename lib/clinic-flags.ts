@@ -84,7 +84,7 @@ export async function booksWithoutTimeSlot(
   return isAbiyClinicName((await findName())?.name)
 }
 
-/** Abiy doctors work with assessment and treatment, orthodontics and forms only. */
+/** Abiy doctors work with assessment and treatment, orthodontics, forms and prescriptions only. */
 export function isRestrictedDoctor(
   role: string | undefined,
   clinicName: string | null | undefined
@@ -101,13 +101,14 @@ const RESTRICTED_DOCTOR_SEGMENTS: ReadonlySet<string> = new Set([
   'treatment',
   'braces',
   'forms',
+  'prescriptions',
   'notifications',
   'search',
 ])
 
 /** Money, stock, messaging and the other areas a restricted doctor has no screen for. */
 const RESTRICTED_DOCTOR_API =
-  /^\/api\/(?:billing|invoices|payments|payment-plans|insurance-claims|insurance-providers|pre-authorizations|finance|reports|crm|communications|loyalty|referrals|memberships|video|ai|data-import|staff-invites|lab-orders|lab-vendors|inventory|sterilization|devices|prescriptions|medications|hms)(?:\/|$)/
+  /^\/api\/(?:billing|invoices|payments|payment-plans|insurance-claims|insurance-providers|pre-authorizations|finance|reports|crm|communications|loyalty|referrals|memberships|video|ai|data-import|staff-invites|lab-orders|lab-vendors|inventory|sterilization|devices|hms)(?:\/|$)/
 
 export function isRestrictedDoctorApiPath(path: string): boolean {
   return RESTRICTED_DOCTOR_API.test(path.split('?')[0])

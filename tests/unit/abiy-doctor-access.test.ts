@@ -9,13 +9,14 @@ const menu = (role: string, clinic: string) =>
   )
 
 describe('Abiy doctor access', () => {
-  it('shows only patients, assessment and treatment, orthodontics and forms', () => {
+  it('shows only patients, assessment and treatment, orthodontics, forms and prescriptions', () => {
     expect([...new Set(menu('DOCTOR', ABIY))].sort()).toEqual([
       '/braces',
       '/doctor/dashboard',
       '/forms',
       '/forms/medical-certificates',
       '/patients',
+      '/prescriptions',
       '/treatments',
     ])
     expect(isPathAllowedForRole('DOCTOR', '/billing', ABIY)).toBe(false)
@@ -30,6 +31,8 @@ describe('Abiy doctor access', () => {
   it('closes other modules and keeps what the allowed screens call', () => {
     expect(isRestrictedDoctorApiPath('/api/invoices')).toBe(true)
     expect(isRestrictedDoctorApiPath('/api/treatments')).toBe(false)
+    expect(isRestrictedDoctorApiPath('/api/prescriptions')).toBe(false)
+    expect(isRestrictedDoctorApiPath('/api/medications')).toBe(false)
     expect(isRestrictedDoctorApiPath('/api/patients/x/braces')).toBe(false)
   })
 })
