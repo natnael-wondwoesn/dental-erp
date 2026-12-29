@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAuthAndRole } from '@/lib/api-helpers'
-import { isAbiyClinicName } from '@/lib/clinic-flags'
+import { usesAbiyWorkflow } from '@/lib/clinic-flags'
 
 // GET - List doctors only (for appointments)
 export async function GET(request: NextRequest) {
@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
       select: { name: true },
     })
     // Dr Abiy owns the clinic and also treats patients, so his admin account is listed with the doctors.
-    const treating = isAbiyClinicName(clinic?.name)
+    const treating = usesAbiyWorkflow(clinic?.name)
       ? {
           OR: [
             { user: { role: 'DOCTOR' as const, isActive: true } },

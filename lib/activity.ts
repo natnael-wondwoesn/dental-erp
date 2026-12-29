@@ -1,5 +1,5 @@
 import type { PrismaClient } from '@prisma/client'
-import { isAbiyClinicName } from '@/lib/clinic-flags'
+import { usesAbiyWorkflow } from '@/lib/clinic-flags'
 
 /**
  * "Who did what": every successful change made by a signed-in clinic account is noted in AuditLog, from
@@ -53,7 +53,7 @@ async function isTracked(db: PrismaClient, hospitalId: string) {
       where: { id: hospitalId },
       select: { name: true },
     })
-    known = isAbiyClinicName(clinic?.name)
+    known = usesAbiyWorkflow(clinic?.name)
     tracked.set(hospitalId, known)
   }
   return known

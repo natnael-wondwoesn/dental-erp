@@ -5,7 +5,7 @@ import { useTenantAccess } from '@/components/saas/tenant-access'
 import { requiredAge, requiredGender } from '@/lib/hms/registration'
 import { useBtfanaClinic } from '@/hooks/use-btfana-clinic'
 import { useClinicMatch } from '@/hooks/use-clinic-match'
-import { isAbiyClinicName, isGoodNewsClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
+import { usesAbiyWorkflow, isGoodNewsClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
@@ -48,7 +48,7 @@ export default function NewPatientPage() {
   // email, emergency contact...).
   const melody = useClinicMatch(isMelodyClinicName)
   // Abiy registers name, age, phone and address (with sub-city and woreda) and nothing else.
-  const abiy = useClinicMatch(isAbiyClinicName)
+  const abiy = useClinicMatch(usesAbiyWorkflow)
   const slim = isBtfana === true || melody === true || abiy === true
 
   const [form, setForm] = useState({

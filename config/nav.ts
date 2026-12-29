@@ -41,7 +41,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { ProductTier } from '@/lib/product-tier'
-import { isHiddenSegment, restrictedSegments, isAbiyClinicName } from '@/lib/clinic-flags'
+import { isHiddenSegment, restrictedSegments, usesAbiyWorkflow } from '@/lib/clinic-flags'
 import { modulesForPath, type ModuleId } from '@/lib/saas/catalog'
 
 export interface NavItem {
@@ -85,7 +85,7 @@ export const navigation: NavSection[] = [
         href: '/treatment-queue',
         icon: ListOrdered,
         roles: ['ADMIN', 'DOCTOR', 'RECEPTIONIST'],
-        onlyClinic: isAbiyClinicName,
+        onlyClinic: usesAbiyWorkflow,
       },
       {
         title: 'Appointments',
