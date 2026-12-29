@@ -1,5 +1,6 @@
 import {
   LayoutDashboard,
+  ListOrdered,
   Users,
   Calendar,
   Stethoscope,
@@ -40,7 +41,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { ProductTier } from '@/lib/product-tier'
-import { isHiddenSegment, restrictedSegments } from '@/lib/clinic-flags'
+import { isHiddenSegment, restrictedSegments, isAbiyClinicName } from '@/lib/clinic-flags'
 import { modulesForPath, type ModuleId } from '@/lib/saas/catalog'
 
 export interface NavItem {
@@ -49,6 +50,8 @@ export interface NavItem {
   icon: LucideIcon
   roles?: string[]
   platformOwnerOnly?: boolean
+  /** Listed only for clinics whose name passes. */
+  onlyClinic?: (name: string | null | undefined) => boolean
   badge?: string
   subItems?: NavItem[]
 }
@@ -76,6 +79,13 @@ export const navigation: NavSection[] = [
         title: 'Patients',
         href: '/patients',
         icon: Users,
+      },
+      {
+        title: 'Treatment Queue',
+        href: '/treatment-queue',
+        icon: ListOrdered,
+        roles: ['ADMIN', 'DOCTOR', 'RECEPTIONIST'],
+        onlyClinic: isAbiyClinicName,
       },
       {
         title: 'Appointments',
@@ -471,6 +481,7 @@ export function getNavigationForRole(
           (item) =>
             (!item.roles || item.roles.includes(role)) &&
             (!item.platformOwnerOnly || isPlatformOwner) &&
+            (!item.onlyClinic || item.onlyClinic(clinicName)) &&
             (!restricted || restricted.has(firstSegment(item.href))) &&
             !isHiddenSegment(role, clinicName, firstSegment(item.href)) &&
             (!isPlatformControlPlane || item.platformOwnerOnly) &&

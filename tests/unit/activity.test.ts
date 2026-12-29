@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { auth } = vi.hoisted(() => ({ auth: vi.fn() }))
-vi.mock('@/lib/auth', () => ({ auth }))
+const { signedIn } = vi.hoisted(() => ({ signedIn: vi.fn() }))
+vi.mock('@/lib/api-helpers', () => ({ getAuthenticatedHospital: signedIn }))
 
 import { recordActivity } from '@/lib/activity'
 
@@ -16,7 +16,7 @@ const db = (clinic: string) =>
 describe('who did what', () => {
   beforeEach(() => {
     create.mockReset()
-    auth.mockResolvedValue({ user: { id: 'u1', hospitalId: 'abiy' } })
+    signedIn.mockResolvedValue({ user: { id: 'u1', hospitalId: 'abiy' } })
   })
 
   it('names the account, the action and the patient', async () => {
@@ -36,9 +36,9 @@ describe('who did what', () => {
     const abiy = db('D/R Abiy Special Dental Clinic')
     await recordActivity(abiy, 'Patient', 'findMany', [])
     await recordActivity(abiy, 'Session', 'create', {})
-    auth.mockResolvedValue({ user: { id: 'u2', hospitalId: 'other' } })
+    signedIn.mockResolvedValue({ user: { id: 'u2', hospitalId: 'other' } })
     await recordActivity(db('Dr Berhanu Belta Dental Clinic'), 'Patient', 'create', {})
-    auth.mockResolvedValue(null)
+    signedIn.mockResolvedValue({ user: null })
     await recordActivity(abiy, 'Patient', 'create', {})
     expect(create).not.toHaveBeenCalled()
   })

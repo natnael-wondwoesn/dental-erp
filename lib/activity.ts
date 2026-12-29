@@ -83,8 +83,10 @@ export async function recordActivity(
   const action = ACTIVITY_ACTIONS[operation]
   if (!action || !ACTIVITY_NOUNS[model]) return
   try {
-    const { auth } = await import('@/lib/auth')
-    const user = (await auth())?.user
+    // Imported late: api-helpers itself reads through this Prisma client. It knows both kinds of sign-in
+    // (the web app's own token cookie and NextAuth), which auth() alone does not.
+    const { getAuthenticatedHospital } = await import('@/lib/api-helpers')
+    const { user } = await getAuthenticatedHospital()
     if (!user?.id || !user.hospitalId || !(await isTracked(db, user.hospitalId))) return
     const row = (result ?? {}) as Row
     // A bulk change that matched nothing did nothing.

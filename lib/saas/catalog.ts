@@ -101,6 +101,7 @@ export function modulesForPath(rawPath: string): ModuleId[] | null {
     is('/procedures') ||
     is('/medications') ||
     is('/treatments') ||
+    is('/treatment-queue') ||
     is('/treatment-plans') ||
     is('/prescriptions') ||
     is('/dental-chart') ||
