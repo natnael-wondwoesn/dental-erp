@@ -95,6 +95,7 @@ export function isRestrictedDoctor(
 /** `patients` stays open because assessments and orthodontic cards are opened from the patient. */
 const RESTRICTED_DOCTOR_SEGMENTS: ReadonlySet<string> = new Set([
   'dashboard',
+  'treatment-queue',
   'doctor',
   'patients',
   'treatments',
@@ -124,6 +125,7 @@ export function isAbiyReception(
 
 const ABIY_RECEPTION_SEGMENTS: ReadonlySet<string> = new Set([
   'dashboard',
+  'treatment-queue',
   'patients',
   'appointments',
   'imaging',

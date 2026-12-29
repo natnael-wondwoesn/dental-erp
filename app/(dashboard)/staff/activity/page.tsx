@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { ACTIVITY_NOUNS } from '@/lib/activity'
-import { auth } from '@/lib/auth'
+import { getAuthenticatedHospital } from '@/lib/api-helpers'
 import { isAbiyClinicName } from '@/lib/clinic-flags'
 import { prisma } from '@/lib/prisma'
 
@@ -31,7 +31,7 @@ export default async function StaffActivityPage({
 }: {
   searchParams: Promise<{ person?: string; show?: string }>
 }) {
-  const user = (await auth())?.user
+  const { user } = await getAuthenticatedHospital()
   if (!user?.hospitalId || user.role !== 'ADMIN') notFound()
   const hospitalId = user.hospitalId
   const clinic = await prisma.hospital.findUnique({

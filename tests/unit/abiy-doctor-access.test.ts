@@ -9,7 +9,7 @@ const menu = (role: string, clinic: string) =>
   )
 
 describe('Abiy doctor access', () => {
-  it('shows only patients, assessment and treatment, orthodontics, forms and prescriptions', () => {
+  it('shows only patients, assessment and treatment, orthodontics, forms, prescriptions and the queue', () => {
     expect([...new Set(menu('DOCTOR', ABIY))].sort()).toEqual([
       '/braces',
       '/doctor/dashboard',
@@ -17,6 +17,7 @@ describe('Abiy doctor access', () => {
       '/forms/medical-certificates',
       '/patients',
       '/prescriptions',
+      '/treatment-queue',
       '/treatments',
     ])
     expect(isPathAllowedForRole('DOCTOR', '/billing', ABIY)).toBe(false)
