@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { ACTIVITY_NOUNS } from '@/lib/activity'
 import { getAuthenticatedHospital } from '@/lib/api-helpers'
-import { isAbiyClinicName } from '@/lib/clinic-flags'
+import { usesAbiyWorkflow } from '@/lib/clinic-flags'
 import { prisma } from '@/lib/prisma'
 
 const VERBS: Record<string, { word: string; style: string }> = {
@@ -38,7 +38,7 @@ export default async function StaffActivityPage({
     where: { id: hospitalId },
     select: { name: true },
   })
-  if (!isAbiyClinicName(clinic?.name)) notFound()
+  if (!usesAbiyWorkflow(clinic?.name)) notFound()
 
   const { person, show } = await searchParams
   const take = Math.min(Math.max(Number(show) || PAGE, PAGE), 1000)

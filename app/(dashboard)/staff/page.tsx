@@ -57,7 +57,7 @@ import {
 import { useToast } from '@/hooks/use-toast'
 import { ExportMenu } from '@/components/ui/export-menu'
 import { useClinicMatch } from '@/hooks/use-clinic-match'
-import { isAbiyClinicName } from '@/lib/clinic-flags'
+import { usesAbiyWorkflow } from '@/lib/clinic-flags'
 
 interface Staff {
   id: string
@@ -104,7 +104,7 @@ const roleLabels: Record<string, string> = {
 export default function StaffPage() {
   const router = useRouter()
   const { toast } = useToast()
-  const isAbiy = useClinicMatch(isAbiyClinicName)
+  const isAbiy = useClinicMatch(usesAbiyWorkflow)
   const [staff, setStaff] = useState<Staff[]>([])
   const [loading, setLoading] = useState(true)
   const [pagination, setPagination] = useState<PaginationInfo>({

@@ -8,6 +8,10 @@ import {
   isRestrictedReception,
   isRestrictedReceptionApiPath,
   isMelodyClinicName,
+  isAbiyClinicName,
+  isHiddenSegment,
+  restrictedSegments,
+  usesAbiyWorkflow,
 } from '@/lib/clinic-flags'
 
 describe('isBtfanaClinicName', () => {
@@ -111,5 +115,25 @@ describe('Dr Addis restricted reception', () => {
       '/api/braceshare',
     ])
       expect(isRestrictedReceptionApiPath(open)).toBe(false)
+  })
+})
+
+describe('the sales demo', () => {
+  const demo = 'Demo Dental Clinic'
+
+  it('works the way Abiy does for doctors and reception', () => {
+    for (const name of [demo, 'D/R Abiy Special Dental Clinic']) {
+      expect(usesAbiyWorkflow(name)).toBe(true)
+      expect(restrictedSegments('DOCTOR', name)).not.toBeNull()
+      expect(restrictedSegments('RECEPTIONIST', name)).not.toBeNull()
+    }
+    expect(usesAbiyWorkflow('Golden Speciality Dental Clinic')).toBe(false)
+  })
+
+  it('hides nothing from its admin and carries none of Abiy’s branding', () => {
+    expect(restrictedSegments('ADMIN', demo)).toBeNull()
+    for (const segment of ['communications', 'crm', 'sterilization', 'devices'])
+      expect(isHiddenSegment('ADMIN', demo, segment)).toBe(false)
+    expect(isAbiyClinicName(demo)).toBe(false)
   })
 })

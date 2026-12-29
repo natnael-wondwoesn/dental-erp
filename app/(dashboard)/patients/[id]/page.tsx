@@ -30,7 +30,7 @@ import { useTenantAccess } from '@/components/saas/tenant-access'
 import { useBtfanaClinic } from '@/hooks/use-btfana-clinic'
 import { useClinicMatch } from '@/hooks/use-clinic-match'
 import { XrayImages } from '@/components/xray/xray-images'
-import { isAbiyClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
+import { usesAbiyWorkflow, isMelodyClinicName } from '@/lib/clinic-flags'
 import { useGoldenClinic } from '@/hooks/use-golden-clinic'
 import { GoldenAssessmentsSection } from '@/components/patients/golden-assessments'
 import { FollowUpNotesSection } from '@/components/patients/golden-follow-ups'
@@ -110,7 +110,7 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
   const isBtfana = useBtfanaClinic()
   const isMelody = useClinicMatch(isMelodyClinicName)
   const isGolden = useGoldenClinic()
-  const isAbiy = useClinicMatch(isAbiyClinicName)
+  const isAbiy = useClinicMatch(usesAbiyWorkflow)
   const [assessmentOpen, setAssessmentOpen] = useState(false)
   const [assessmentRefresh, setAssessmentRefresh] = useState(0)
   const [patient, setPatient] = useState<Patient | null>(null)

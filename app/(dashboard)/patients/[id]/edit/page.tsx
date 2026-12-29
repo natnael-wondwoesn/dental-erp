@@ -19,7 +19,7 @@ import { useToast } from '@/hooks/use-toast'
 import { ArrowLeft, Loader2, Save } from 'lucide-react'
 import { useBtfanaClinic } from '@/hooks/use-btfana-clinic'
 import { useClinicMatch } from '@/hooks/use-clinic-match'
-import { isAbiyClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
+import { usesAbiyWorkflow, isMelodyClinicName } from '@/lib/clinic-flags'
 
 const BLOOD_GROUPS = [
   { value: 'A_POSITIVE', label: 'A+' },
@@ -42,7 +42,7 @@ export default function EditPatientPage() {
   const isBtfana = useBtfanaClinic()
   // Melody records age and gender but not birth date or blood group.
   const melody = useClinicMatch(isMelodyClinicName)
-  const abiy = useClinicMatch(isAbiyClinicName)
+  const abiy = useClinicMatch(usesAbiyWorkflow)
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null)
 
   useEffect(() => {

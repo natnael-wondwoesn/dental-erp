@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 
 import { requireAuthAndRole } from '@/lib/api-helpers'
-import { isAbiyClinicName } from '@/lib/clinic-flags'
+import { usesAbiyWorkflow } from '@/lib/clinic-flags'
 import { prisma } from '@/lib/prisma'
 import { generateTreatmentNo } from '@/lib/treatment-number'
 
@@ -21,7 +21,7 @@ async function context() {
     where: { id: hospitalId },
     select: { name: true },
   })
-  if (!isAbiyClinicName(clinic?.name)) {
+  if (!usesAbiyWorkflow(clinic?.name)) {
     return { error: NextResponse.json({ error: 'Not found' }, { status: 404 }) }
   }
   const role = auth.session.user.role as string

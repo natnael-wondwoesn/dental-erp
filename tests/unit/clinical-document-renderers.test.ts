@@ -448,3 +448,27 @@ describe('clinical document renderers', () => {
     )
   })
 })
+
+describe('the sales demo’s printed papers', () => {
+  it('carry its own name and nothing of Abiy’s', () => {
+    const demo = { name: 'Demo Dental Clinic' }
+    const patient = { fullName: 'Sara Kebede', patientId: 'DEMO-003' }
+    const prescriber = { name: 'Demo Doctor' }
+    const documents = [
+      renderPrescriptionPaperHtml(
+        { prescriptionNo: 'RX-1', createdAt: '2026-12-29', patient, medications: [], prescriber },
+        demo
+      ),
+      renderMedicalCertificateHtml(
+        { patient, issuedAt: '2026-12-29' } as unknown as Parameters<
+          typeof renderMedicalCertificateHtml
+        >[0],
+        demo
+      ),
+    ]
+    for (const html of documents) {
+      expect(html).toContain('Demo Dental Clinic')
+      expect(html).not.toMatch(/abiy|አቢይ/i)
+    }
+  })
+})

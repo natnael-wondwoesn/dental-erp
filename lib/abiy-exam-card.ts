@@ -1,3 +1,5 @@
+import { usesAbiyWorkflow } from '@/lib/clinic-flags'
+
 /**
  * The Examination Card used at D/R Abiy Special Dental Clinic. It mirrors the clinic's paper card
  * field for field: nothing is added, renamed or removed without the clinic's approval, and nothing
@@ -143,7 +145,7 @@ export function parseAbiyExamCard(value: unknown): AbiyExamCard | null {
   }
 }
 
-/** True for D/R Abiy's site: by its address or by the clinic name registered on the control site. */
+/** True where the Examination Card is used: D/R Abiy (by address or name) and the sales demo. */
 export function isAbiyClinic(hostname: string, clinicName: string) {
-  return /^abiy\./i.test(hostname) || /\babiy\b/i.test(clinicName)
+  return /^abiy\./i.test(hostname) || usesAbiyWorkflow(clinicName)
 }

@@ -72,16 +72,21 @@ export function isRestrictedReceptionApiPath(path: string): boolean {
   return RESTRICTED_RECEPTION_API.test(path.split('?')[0])
 }
 
-/** Abiy-only rules, by clinic name. */
+/** Abiy's own branding (printed forms, paper card numbers, hidden admin areas), by clinic name. */
 export function isAbiyClinicName(name: string | null | undefined): boolean {
   return /\babiy\b/i.test(name ?? '')
+}
+
+/** Abiy's way of working: Abiy itself and the sales demo, which shows it without Abiy's branding. */
+export function usesAbiyWorkflow(name: string | null | undefined): boolean {
+  return isAbiyClinicName(name) || /\bdemo\b/i.test(name ?? '')
 }
 
 /** Abiy books by day only: no time slot, so two visits may share a time. */
 export async function booksWithoutTimeSlot(
   findName: () => Promise<{ name: string } | null | undefined>
 ): Promise<boolean> {
-  return isAbiyClinicName((await findName())?.name)
+  return usesAbiyWorkflow((await findName())?.name)
 }
 
 /** Abiy doctors work with assessment and treatment, orthodontics, forms and prescriptions only. */
@@ -89,7 +94,7 @@ export function isRestrictedDoctor(
   role: string | undefined,
   clinicName: string | null | undefined
 ): boolean {
-  return role === 'DOCTOR' && isAbiyClinicName(clinicName)
+  return role === 'DOCTOR' && usesAbiyWorkflow(clinicName)
 }
 
 /** `patients` stays open because assessments and orthodontic cards are opened from the patient. */
@@ -120,7 +125,7 @@ export function isAbiyReception(
   role: string | undefined,
   clinicName: string | null | undefined
 ): boolean {
-  return role === 'RECEPTIONIST' && isAbiyClinicName(clinicName)
+  return role === 'RECEPTIONIST' && usesAbiyWorkflow(clinicName)
 }
 
 const ABIY_RECEPTION_SEGMENTS: ReadonlySet<string> = new Set([

@@ -4,7 +4,7 @@ import { useState, useEffect, use } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useClinicMatch } from '@/hooks/use-clinic-match'
-import { isAbiyClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
+import { usesAbiyWorkflow, isMelodyClinicName } from '@/lib/clinic-flags'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -65,7 +65,7 @@ export default function EditAppointmentPage({ params }: { params: Promise<{ id: 
   // Melody does not use priority, chair number or chief complaint, and reads times on the Ethiopian clock.
   const isMelody = useClinicMatch(isMelodyClinicName) === true
   const { id } = use(params)
-  const abiy = useClinicMatch(isAbiyClinicName) === true
+  const abiy = useClinicMatch(usesAbiyWorkflow) === true
   const router = useRouter()
 
   const [loading, setLoading] = useState(true)
