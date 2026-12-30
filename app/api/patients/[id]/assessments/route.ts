@@ -8,7 +8,7 @@ import {
   treatmentNumberPrefix,
 } from '@/lib/patient-assessment'
 import { serializeGoldenOrthoCard } from '@/lib/golden-ortho-card'
-import { isGoldenClinicName } from '@/lib/clinic-flags'
+import { isGoldenClinicName, isMegenagnaClinicName } from '@/lib/clinic-flags'
 
 const include = {
   doctor: { select: { id: true, firstName: true, lastName: true } },
@@ -82,6 +82,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     ])
     if (!patient) return NextResponse.json({ error: 'Patient not found' }, { status: 404 })
     if (!doctor) return NextResponse.json({ error: 'Staff record not found' }, { status: 403 })
+    if (history && !isMegenagnaClinicName(hospital?.name)) {
+      return NextResponse.json({ error: 'History tick boxes are not enabled' }, { status: 403 })
+    }
     if (card && !isGoldenClinicName(hospital?.name)) {
       return NextResponse.json({ error: 'Examination card is not enabled' }, { status: 403 })
     }

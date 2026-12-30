@@ -30,6 +30,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { useClinicMatch } from '@/hooks/use-clinic-match'
+import { isMegenagnaClinicName } from '@/lib/clinic-flags'
 import { ExamHistoryFields } from '@/components/treatments/abiy-exam-card'
 import {
   dentalHistoryRows,
@@ -104,7 +106,10 @@ export function ClinicalAssessmentDialog({
   const [procedureKey, setProcedureKey] = useState('')
   const [otherProcedure, setOtherProcedure] = useState('')
   const [cost, setCost] = useState('')
+  // Megenagna ticks history boxes where other clinics type vital signs.
+  const usesHistoryTicks = useClinicMatch(isMegenagnaClinicName) === true
   const [history, setHistory] = useState<DentalHistory>(EMPTY_DENTAL_HISTORY)
+  const [vitalSigns, setVitalSigns] = useState('')
   const [others, setOthers] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -117,6 +122,7 @@ export function ClinicalAssessmentDialog({
     setOtherProcedure('')
     setCost('')
     setHistory(EMPTY_DENTAL_HISTORY)
+    setVitalSigns('')
     setOthers('')
     setError('')
     setSaved(false)
@@ -144,7 +150,9 @@ export function ClinicalAssessmentDialog({
   const hasProcedure =
     procedureKey !== '' && (procedureKey !== OTHER || otherProcedure.trim() !== '')
   const canSave =
-    !busy && !saved && (hasDentalHistory(history) || others.trim() !== '' || hasProcedure)
+    !busy &&
+    !saved &&
+    (vitalSigns.trim() !== '' || hasDentalHistory(history) || others.trim() !== '' || hasProcedure)
 
   async function save() {
     if (!canSave) return
@@ -155,7 +163,7 @@ export function ClinicalAssessmentDialog({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          history,
+          ...(usesHistoryTicks ? { history } : { vitalSigns }),
           others,
           procedureId: procedureKey && procedureKey !== OTHER ? procedureKey : undefined,
           procedure: procedureKey === OTHER ? otherProcedure : undefined,
@@ -241,7 +249,19 @@ export function ClinicalAssessmentDialog({
             </div>
           )}
 
-          <ExamHistoryFields value={history} onChange={setHistory} />
+          {usesHistoryTicks ? (
+            <ExamHistoryFields value={history} onChange={setHistory} />
+          ) : (
+            <div>
+              <Label htmlFor="ca-vital">Vital signs</Label>
+              <Textarea
+                id="ca-vital"
+                rows={4}
+                value={vitalSigns}
+                onChange={(e) => setVitalSigns(e.target.value)}
+              />
+            </div>
+          )}
 
           <div>
             <Label htmlFor="ca-others">Others</Label>
@@ -407,10 +427,10 @@ export function AssessmentHistoryTable({
                   </div>
                 )
               )}
-              {viewing.vitalSigns && (
+              {(viewing.vitalSigns || !parseDentalHistory(viewing.card)) && (
                 <div>
                   <dt className="text-xs font-semibold uppercase text-slate-400">Vital signs</dt>
-                  <dd className="mt-1 whitespace-pre-wrap">{viewing.vitalSigns}</dd>
+                  <dd className="mt-1 whitespace-pre-wrap">{viewing.vitalSigns || '-'}</dd>
                 </div>
               )}
               <div>

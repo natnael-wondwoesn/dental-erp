@@ -28,7 +28,7 @@ export function parseAssessmentInput(
   const procedureId = clean(raw.procedureId)
 
   if (!vitalSigns && !others && !procedure && !procedureId && !hasTicks) {
-    return { ok: false, error: 'Tick a history box, or enter notes or a procedure before saving.' }
+    return { ok: false, error: 'Enter vital signs, other notes or a procedure before saving.' }
   }
   if (vitalSigns.length > ASSESSMENT_MAX_LENGTH || others.length > ASSESSMENT_MAX_LENGTH) {
     return { ok: false, error: `Each box is limited to ${ASSESSMENT_MAX_LENGTH} characters.` }
