@@ -409,146 +409,186 @@ export default function TreatmentDetailPage({ params }: { params: Promise<{ id: 
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {examCard && <AbiyExamCardView card={examCard} />}
-              {history &&
-                dentalHistoryRows(history).map(([label, value]) => (
-                  <div key={label}>
-                    <div className="text-sm font-medium text-muted-foreground">{label}</div>
-                    <p className="mt-1">{value}</p>
-                  </div>
-                ))}
-
-              {treatment.chiefComplaint && !clinicalSheet && !examCard && (
-                <div>
-                  <div className="text-sm font-medium text-muted-foreground">Chief Complaint</div>
-                  <p className="mt-1">{treatment.chiefComplaint}</p>
-                </div>
-              )}
-
-              {treatment.diagnosis && !examCard && (
-                <div>
-                  <div className="text-sm font-medium text-muted-foreground">Diagnosis</div>
-                  <p className="mt-1">{treatment.diagnosis}</p>
-                </div>
-              )}
-
-              {clinicalSheet && (
-                <div className="space-y-4 rounded-xl border bg-muted/20 p-4">
-                  <div className="font-semibold">Clinical Assessment Sheet</div>
-                  <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-                    {[
-                      ['Date', clinicalSheet.treatmentDate],
-                      ['Treatment', treatment.procedure.name],
-                      ['T°C', clinicalSheet.temperatureC],
-                      ['BP', clinicalSheet.bloodPressure],
-                      ['SpO₂', clinicalSheet.spo2],
-                      ['PR', clinicalSheet.pulseRate],
-                      ['Dr.', `Dr. ${treatment.doctor.firstName} ${treatment.doctor.lastName}`],
-                    ].map(([label, value]) =>
-                      value ? (
-                        <div key={label}>
-                          <div className="font-medium text-muted-foreground">{label}</div>
-                          <div className="mt-1 whitespace-pre-wrap">{value}</div>
-                        </div>
-                      ) : null
-                    )}
-                  </div>
-                  {clinicalSheet.doctorSignature && (
-                    <div>
-                      <div className="text-sm font-medium text-muted-foreground">
-                        Doctor Signature
+              {isMegenagna === true ? (
+                // Megenagna sees only the ticks and Others; older typed notes stay stored, not shown.
+                <>
+                  {history &&
+                    dentalHistoryRows(history).map(([label, value]) => (
+                      <div key={label}>
+                        <div className="text-sm font-medium text-muted-foreground">{label}</div>
+                        <p className="mt-1">{value}</p>
                       </div>
-                      {clinicalSheet.doctorSignature.startsWith('data:image/') ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={clinicalSheet.doctorSignature}
-                          alt="Doctor signature"
-                          className="mt-1 h-20 rounded border bg-white"
-                        />
-                      ) : (
-                        <div className="mt-1">{clinicalSheet.doctorSignature}</div>
-                      )}
+                    ))}
+                  {treatment.findings && (
+                    <div>
+                      <div className="text-sm font-medium text-muted-foreground">Others</div>
+                      <p className="mt-1 whitespace-pre-wrap">{treatment.findings}</p>
                     </div>
                   )}
-                  <div className="space-y-3">
-                    {[
-                      ['C/C — Chief Complaint', treatment.chiefComplaint],
-                      ['HPI — History of Present Illness', clinicalSheet.historyPresentIllness],
-                      ['PMX — Past Medical History', clinicalSheet.pastMedicalHistory],
-                      ['PDX — Provisional Diagnosis', clinicalSheet.provisionalDiagnosis],
-                      ['EOE — Extraoral Examination', clinicalSheet.extraoralExamination],
-                      ['IOE — Intraoral Examination', clinicalSheet.intraoralExamination],
-                      ['ASS — Assessment', clinicalSheet.assessment],
-                      ['RXP — Prescription / Treatment Plan', clinicalSheet.prescriptionPlan],
-                      ['APPT — Next Appointment', clinicalSheet.nextAppointment],
-                    ].map(([label, value]) =>
-                      value ? (
+                  {!history && !treatment.findings && (
+                    <p className="py-4 text-center text-muted-foreground">Nothing recorded</p>
+                  )}
+                </>
+              ) : (
+                isMegenagna === false && (
+                  <>
+                    {examCard && <AbiyExamCardView card={examCard} />}
+                    {history &&
+                      dentalHistoryRows(history).map(([label, value]) => (
                         <div key={label}>
                           <div className="text-sm font-medium text-muted-foreground">{label}</div>
-                          <p className="mt-1 whitespace-pre-wrap">{value}</p>
+                          <p className="mt-1">{value}</p>
                         </div>
-                      ) : null
+                      ))}
+
+                    {treatment.chiefComplaint && !clinicalSheet && !examCard && (
+                      <div>
+                        <div className="text-sm font-medium text-muted-foreground">
+                          Chief Complaint
+                        </div>
+                        <p className="mt-1">{treatment.chiefComplaint}</p>
+                      </div>
                     )}
-                  </div>
-                </div>
+
+                    {treatment.diagnosis && !examCard && (
+                      <div>
+                        <div className="text-sm font-medium text-muted-foreground">Diagnosis</div>
+                        <p className="mt-1">{treatment.diagnosis}</p>
+                      </div>
+                    )}
+
+                    {clinicalSheet && (
+                      <div className="space-y-4 rounded-xl border bg-muted/20 p-4">
+                        <div className="font-semibold">Clinical Assessment Sheet</div>
+                        <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+                          {[
+                            ['Date', clinicalSheet.treatmentDate],
+                            ['Treatment', treatment.procedure.name],
+                            ['T°C', clinicalSheet.temperatureC],
+                            ['BP', clinicalSheet.bloodPressure],
+                            ['SpO₂', clinicalSheet.spo2],
+                            ['PR', clinicalSheet.pulseRate],
+                            [
+                              'Dr.',
+                              `Dr. ${treatment.doctor.firstName} ${treatment.doctor.lastName}`,
+                            ],
+                          ].map(([label, value]) =>
+                            value ? (
+                              <div key={label}>
+                                <div className="font-medium text-muted-foreground">{label}</div>
+                                <div className="mt-1 whitespace-pre-wrap">{value}</div>
+                              </div>
+                            ) : null
+                          )}
+                        </div>
+                        {clinicalSheet.doctorSignature && (
+                          <div>
+                            <div className="text-sm font-medium text-muted-foreground">
+                              Doctor Signature
+                            </div>
+                            {clinicalSheet.doctorSignature.startsWith('data:image/') ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={clinicalSheet.doctorSignature}
+                                alt="Doctor signature"
+                                className="mt-1 h-20 rounded border bg-white"
+                              />
+                            ) : (
+                              <div className="mt-1">{clinicalSheet.doctorSignature}</div>
+                            )}
+                          </div>
+                        )}
+                        <div className="space-y-3">
+                          {[
+                            ['C/C — Chief Complaint', treatment.chiefComplaint],
+                            [
+                              'HPI — History of Present Illness',
+                              clinicalSheet.historyPresentIllness,
+                            ],
+                            ['PMX — Past Medical History', clinicalSheet.pastMedicalHistory],
+                            ['PDX — Provisional Diagnosis', clinicalSheet.provisionalDiagnosis],
+                            ['EOE — Extraoral Examination', clinicalSheet.extraoralExamination],
+                            ['IOE — Intraoral Examination', clinicalSheet.intraoralExamination],
+                            ['ASS — Assessment', clinicalSheet.assessment],
+                            ['RXP — Prescription / Treatment Plan', clinicalSheet.prescriptionPlan],
+                            ['APPT — Next Appointment', clinicalSheet.nextAppointment],
+                          ].map(([label, value]) =>
+                            value ? (
+                              <div key={label}>
+                                <div className="text-sm font-medium text-muted-foreground">
+                                  {label}
+                                </div>
+                                <p className="mt-1 whitespace-pre-wrap">{value}</p>
+                              </div>
+                            ) : null
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {treatment.clinicalInkNotes?.map((note) => (
+                      <div key={note.id} className="space-y-2">
+                        <div>
+                          <div className="text-sm font-medium text-muted-foreground">
+                            Handwritten diagnosis
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            Written by {note.createdBy.name} on {formatDateTime(note.createdAt)}
+                          </p>
+                        </div>
+                        <HandwritingPad value={note.document} onChange={() => undefined} readOnly />
+                      </div>
+                    ))}
+
+                    {treatment.findings && (
+                      <div>
+                        <div className="text-sm font-medium text-muted-foreground">
+                          Clinical Findings
+                        </div>
+                        <p className="mt-1">{treatment.findings}</p>
+                      </div>
+                    )}
+
+                    {treatment.procedureNotes && (
+                      <div>
+                        <div className="text-sm font-medium text-muted-foreground">
+                          Procedure Notes
+                        </div>
+                        <p className="mt-1">{treatment.procedureNotes}</p>
+                      </div>
+                    )}
+
+                    {treatment.materialsUsed && (
+                      <div>
+                        <div className="text-sm font-medium text-muted-foreground">
+                          Materials Used
+                        </div>
+                        <p className="mt-1">{treatment.materialsUsed}</p>
+                      </div>
+                    )}
+
+                    {treatment.complications && (
+                      <div>
+                        <div className="text-sm font-medium text-muted-foreground text-amber-600">
+                          Complications
+                        </div>
+                        <p className="mt-1">{treatment.complications}</p>
+                      </div>
+                    )}
+
+                    {!history &&
+                      !treatment.chiefComplaint &&
+                      !treatment.diagnosis &&
+                      !treatment.clinicalInkNotes?.length &&
+                      !treatment.findings &&
+                      !treatment.procedureNotes && (
+                        <p className="text-muted-foreground text-center py-4">
+                          No clinical notes recorded
+                        </p>
+                      )}
+                  </>
+                )
               )}
-
-              {treatment.clinicalInkNotes?.map((note) => (
-                <div key={note.id} className="space-y-2">
-                  <div>
-                    <div className="text-sm font-medium text-muted-foreground">
-                      Handwritten diagnosis
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Written by {note.createdBy.name} on {formatDateTime(note.createdAt)}
-                    </p>
-                  </div>
-                  <HandwritingPad value={note.document} onChange={() => undefined} readOnly />
-                </div>
-              ))}
-
-              {treatment.findings && (
-                <div>
-                  <div className="text-sm font-medium text-muted-foreground">
-                    {isMegenagna ? 'Others' : 'Clinical Findings'}
-                  </div>
-                  <p className="mt-1">{treatment.findings}</p>
-                </div>
-              )}
-
-              {treatment.procedureNotes && (
-                <div>
-                  <div className="text-sm font-medium text-muted-foreground">Procedure Notes</div>
-                  <p className="mt-1">{treatment.procedureNotes}</p>
-                </div>
-              )}
-
-              {treatment.materialsUsed && (
-                <div>
-                  <div className="text-sm font-medium text-muted-foreground">Materials Used</div>
-                  <p className="mt-1">{treatment.materialsUsed}</p>
-                </div>
-              )}
-
-              {treatment.complications && (
-                <div>
-                  <div className="text-sm font-medium text-muted-foreground text-amber-600">
-                    Complications
-                  </div>
-                  <p className="mt-1">{treatment.complications}</p>
-                </div>
-              )}
-
-              {!history &&
-                !treatment.chiefComplaint &&
-                !treatment.diagnosis &&
-                !treatment.clinicalInkNotes?.length &&
-                !treatment.findings &&
-                !treatment.procedureNotes && (
-                  <p className="text-muted-foreground text-center py-4">
-                    No clinical notes recorded
-                  </p>
-                )}
             </CardContent>
           </Card>
 
