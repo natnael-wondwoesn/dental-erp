@@ -9,6 +9,8 @@ import { getCurrentUser } from '@/lib/api-client'
 import { hmsReportToCsv } from '@/lib/hms/csv'
 import { ETH_MONTHS, reportingPeriod, toEthiopian } from '@/lib/hms/ethiopian-calendar'
 import type { HmsReport } from '@/lib/hms/report'
+import type { CentralRegister } from '@/lib/hms/central-register'
+import { CentralRegisterTable } from '@/components/patients/central-register-table'
 import { STANDARD_DISEASES } from '@/lib/hms/standard-diseases'
 
 interface Disease {
@@ -44,7 +46,7 @@ export default function HmsPage() {
   const preset = useMemo(() => reportingPeriod(year, month), [year, month])
   const [from, setFrom] = useState(preset.from)
   const [to, setTo] = useState(preset.to)
-  const [report, setReport] = useState<HmsReport | null>(null)
+  const [report, setReport] = useState<(HmsReport & { register?: CentralRegister }) | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [role, setRole] = useState<string | null>(null)
@@ -287,6 +289,8 @@ export default function HmsPage() {
               </p>
             )}
           </section>
+
+          {report.register && <CentralRegisterTable register={report.register} />}
         </>
       )}
 

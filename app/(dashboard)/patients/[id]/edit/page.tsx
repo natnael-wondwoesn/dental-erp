@@ -1,5 +1,6 @@
 'use client'
 
+import { CentralRegisterFields } from '@/components/patients/central-register-fields'
 import { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
@@ -19,7 +20,7 @@ import { useToast } from '@/hooks/use-toast'
 import { ArrowLeft, Loader2, Save } from 'lucide-react'
 import { useBtfanaClinic } from '@/hooks/use-btfana-clinic'
 import { useClinicMatch } from '@/hooks/use-clinic-match'
-import { usesAbiyWorkflow, isMelodyClinicName } from '@/lib/clinic-flags'
+import { usesAbiyWorkflow, isMelodyClinicName, isGoodNewsClinicName } from '@/lib/clinic-flags'
 
 const BLOOD_GROUPS = [
   { value: 'A_POSITIVE', label: 'A+' },
@@ -43,6 +44,7 @@ export default function EditPatientPage() {
   // Melody records age and gender but not birth date or blood group.
   const melody = useClinicMatch(isMelodyClinicName)
   const abiy = useClinicMatch(usesAbiyWorkflow)
+  const goodNews = useClinicMatch(isGoodNewsClinicName) === true
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null)
 
   useEffect(() => {
@@ -71,6 +73,8 @@ export default function EditPatientPage() {
     aadharNumber: '',
     occupation: '',
     referredBy: '',
+    disabilityStatus: '',
+    paymentType: '',
     emergencyContactName: '',
     emergencyContactPhone: '',
     emergencyContactRelation: '',
@@ -103,6 +107,8 @@ export default function EditPatientPage() {
           aadharNumber: p.aadharNumber || '',
           occupation: p.occupation || '',
           referredBy: p.referredBy || '',
+          disabilityStatus: p.disabilityStatus || '',
+          paymentType: p.paymentType || '',
           emergencyContactName: p.emergencyContactName || '',
           emergencyContactPhone: p.emergencyContactPhone || '',
           emergencyContactRelation: p.emergencyContactRelation || '',
@@ -157,6 +163,11 @@ export default function EditPatientPage() {
       if (form.state) payload.state = form.state
       if (form.pincode) payload.pincode = form.pincode
       if (form.occupation) payload.occupation = form.occupation
+      // Sent even when empty so a wrong answer can be cleared.
+      if (goodNews) {
+        payload.disabilityStatus = form.disabilityStatus
+        payload.paymentType = form.paymentType
+      }
       if (form.emergencyContactName) payload.emergencyContactName = form.emergencyContactName
       if (form.emergencyContactPhone) payload.emergencyContactPhone = form.emergencyContactPhone
       if (form.emergencyContactRelation)
@@ -424,6 +435,22 @@ export default function EditPatientPage() {
             )}
           </CardContent>
         </Card>
+
+        {goodNews && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Central Register</CardTitle>
+              <CardDescription>Ask the patient</CardDescription>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <CentralRegisterFields
+                disabilityStatus={form.disabilityStatus}
+                paymentType={form.paymentType}
+                onChange={updateField}
+              />
+            </CardContent>
+          </Card>
+        )}
 
         {/* Additional Details */}
         {melody !== true && (

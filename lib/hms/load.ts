@@ -1,5 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { assembleHmsReport } from '@/lib/hms/report'
+import { buildCentralRegister } from '@/lib/hms/central-register'
+import { isGoodNewsClinicName } from '@/lib/clinic-flags'
 
 const DAY_MS = 86_400_000
 export const MAX_PERIOD_DAYS = 400
@@ -37,7 +39,7 @@ const localDay = (date: Date, timeZone: string) => {
 export async function loadHmsReport(hospitalId: string, from: string, to: string) {
   const hospital = await prisma.hospital.findUnique({
     where: { id: hospitalId },
-    select: { timezone: true },
+    select: { timezone: true, name: true },
   })
   const tz = hospital?.timezone || 'Africa/Addis_Ababa'
   const start = new Date(Date.parse(`${from}T00:00:00Z`) - DAY_MS)
@@ -102,7 +104,12 @@ export async function loadHmsReport(hospitalId: string, from: string, to: string
       })
     : []
 
-  return assembleHmsReport({
+  // Good News also keeps the central register, which lists a newly registered patient too.
+  const register = isGoodNewsClinicName(hospital?.name)
+    ? await loadCentralRegister(hospitalId, attendance, { from, to, tz, created })
+    : undefined
+
+  const report = assembleHmsReport({
     from,
     to,
     attendance,
@@ -116,4 +123,54 @@ export async function loadHmsReport(hospitalId: string, from: string, to: string
       registeredOn: p.createdAt.toISOString().slice(0, 10),
     })),
   })
+  return { ...report, register }
+}
+
+async function loadCentralRegister(
+  hospitalId: string,
+  attendance: { patientId: string; day: string }[],
+  period: { from: string; to: string; tz: string; created: { gte: Date; lt: Date } }
+) {
+  const { from, to, tz, created } = period
+  const registrations = (
+    await prisma.patient.findMany({
+      where: { hospitalId, createdAt: created },
+      select: { id: true, createdAt: true },
+    })
+  )
+    .map((p) => ({ patientId: p.id, day: localDay(p.createdAt, tz) }))
+    .filter((e) => e.day >= from && e.day <= to)
+  const events = [...attendance, ...registrations]
+  const ids = [...new Set(events.map((e) => e.patientId))]
+  const people = ids.length
+    ? await prisma.patient.findMany({
+        where: { hospitalId, id: { in: ids } },
+        select: {
+          id: true,
+          patientId: true,
+          firstName: true,
+          lastName: true,
+          dateOfBirth: true,
+          age: true,
+          gender: true,
+          createdAt: true,
+          disabilityStatus: true,
+          paymentType: true,
+        },
+      })
+    : []
+  return buildCentralRegister(
+    events,
+    people.map((p) => ({
+      id: p.id,
+      mrn: p.patientId,
+      name: `${p.firstName} ${p.lastName}`.trim(),
+      dateOfBirth: p.dateOfBirth ? p.dateOfBirth.toISOString().slice(0, 10) : null,
+      gender: p.gender,
+      age: p.age,
+      registeredOn: p.createdAt.toISOString().slice(0, 10),
+      disabilityStatus: p.disabilityStatus,
+      paymentType: p.paymentType,
+    }))
+  )
 }
