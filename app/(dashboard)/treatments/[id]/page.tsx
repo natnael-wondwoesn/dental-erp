@@ -46,6 +46,7 @@ import { HandwritingPad } from '@/components/clinical/handwriting-pad'
 import type { ClinicalInkDocument } from '@/lib/clinical-ink'
 import { AbiyExamCardView } from '@/components/treatments/abiy-exam-card'
 import { parseAbiyExamCard } from '@/lib/abiy-exam-card'
+import { dentalHistoryRows, parseDentalHistory } from '@/lib/dental-history'
 import { parseTreatmentClinicalSheet } from '@/lib/treatment-clinical-sheet'
 import {
   treatmentStatusConfig,
@@ -259,7 +260,8 @@ export default function TreatmentDetailPage({ params }: { params: Promise<{ id: 
 
   const teeth = treatment.toothNumbers ? parseToothNumbers(treatment.toothNumbers) : []
   const clinicalSheet = parseTreatmentClinicalSheet(treatment.clinicalSheet)
-  const examCard = parseAbiyExamCard(treatment.examCard)
+  const history = parseDentalHistory(treatment.examCard)
+  const examCard = history ? null : parseAbiyExamCard(treatment.examCard)
 
   return (
     <div className="space-y-6">
@@ -403,11 +405,18 @@ export default function TreatmentDetailPage({ params }: { params: Promise<{ id: 
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <FileText className="h-5 w-5" />
-                Clinical Notes
+                {isMegenagna ? 'Assessment' : 'Clinical Notes'}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               {examCard && <AbiyExamCardView card={examCard} />}
+              {history &&
+                dentalHistoryRows(history).map(([label, value]) => (
+                  <div key={label}>
+                    <div className="text-sm font-medium text-muted-foreground">{label}</div>
+                    <p className="mt-1">{value}</p>
+                  </div>
+                ))}
 
               {treatment.chiefComplaint && !clinicalSheet && !examCard && (
                 <div>
@@ -500,7 +509,9 @@ export default function TreatmentDetailPage({ params }: { params: Promise<{ id: 
 
               {treatment.findings && (
                 <div>
-                  <div className="text-sm font-medium text-muted-foreground">Clinical Findings</div>
+                  <div className="text-sm font-medium text-muted-foreground">
+                    {isMegenagna ? 'Others' : 'Clinical Findings'}
+                  </div>
                   <p className="mt-1">{treatment.findings}</p>
                 </div>
               )}
@@ -528,7 +539,8 @@ export default function TreatmentDetailPage({ params }: { params: Promise<{ id: 
                 </div>
               )}
 
-              {!treatment.chiefComplaint &&
+              {!history &&
+                !treatment.chiefComplaint &&
                 !treatment.diagnosis &&
                 !treatment.clinicalInkNotes?.length &&
                 !treatment.findings &&
@@ -770,31 +782,35 @@ export default function TreatmentDetailPage({ params }: { params: Promise<{ id: 
           </DialogHeader>
 
           <div className="space-y-4">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <Label htmlFor="procedureNotes">Procedure Notes</Label>
-                <VoiceInput
-                  onTranscript={(text) =>
-                    setCompleteFormData((prev) => ({
-                      ...prev,
-                      procedureNotes: prev.procedureNotes ? prev.procedureNotes + ' ' + text : text,
-                    }))
+            {!isMegenagna && (
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <Label htmlFor="procedureNotes">Procedure Notes</Label>
+                  <VoiceInput
+                    onTranscript={(text) =>
+                      setCompleteFormData((prev) => ({
+                        ...prev,
+                        procedureNotes: prev.procedureNotes
+                          ? prev.procedureNotes + ' ' + text
+                          : text,
+                      }))
+                    }
+                  />
+                </div>
+                <Textarea
+                  id="procedureNotes"
+                  value={completeFormData.procedureNotes}
+                  onChange={(e) =>
+                    setCompleteFormData({
+                      ...completeFormData,
+                      procedureNotes: e.target.value,
+                    })
                   }
+                  placeholder="Final procedure notes... (use mic for voice dictation)"
+                  rows={3}
                 />
               </div>
-              <Textarea
-                id="procedureNotes"
-                value={completeFormData.procedureNotes}
-                onChange={(e) =>
-                  setCompleteFormData({
-                    ...completeFormData,
-                    procedureNotes: e.target.value,
-                  })
-                }
-                placeholder="Final procedure notes... (use mic for voice dictation)"
-                rows={3}
-              />
-            </div>
+            )}
 
             <div className="space-y-2">
               <Label htmlFor="materialsUsed">Materials Used</Label>

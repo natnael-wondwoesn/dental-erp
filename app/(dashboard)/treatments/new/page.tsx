@@ -19,9 +19,10 @@ import {
 } from '@/components/ui/select'
 import { ArrowLeft, Search, User, Stethoscope, Save, AlertCircle, Plus, Minus } from 'lucide-react'
 import { DentalChart } from '@/components/treatments/dental-chart'
-import { AbiyExamCardForm } from '@/components/treatments/abiy-exam-card'
+import { AbiyExamCardForm, ExamHistoryFields } from '@/components/treatments/abiy-exam-card'
 import { EMPTY_ABIY_EXAM_CARD, isAbiyClinic, type AbiyExamCard } from '@/lib/abiy-exam-card'
 import { useClinicMatch } from '@/hooks/use-clinic-match'
+import { EMPTY_DENTAL_HISTORY, type DentalHistory } from '@/lib/dental-history'
 import { isGoldenClinicName, isMegenagnaClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
 import { procedureCategoryConfig, formatCurrency } from '@/lib/treatment-utils'
 import { VoiceInput } from '@/components/clinical/voice-input'
@@ -90,6 +91,8 @@ export default function NewTreatmentPage() {
   // Melody uses the Abiy Examination Card, with the dental chart after it.
   const [isMelodyClinic, setIsMelodyClinic] = useState(false)
   const isMegenagna = useClinicMatch(isMegenagnaClinicName)
+  // Megenagna ticks history boxes instead of writing clinical notes and the assessment sheet.
+  const [history, setHistory] = useState<DentalHistory>(EMPTY_DENTAL_HISTORY)
   const [examCard, setExamCard] = useState<AbiyExamCard>(() => ({
     ...EMPTY_ABIY_EXAM_CARD,
     date: new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Addis_Ababa' }),
@@ -267,7 +270,8 @@ export default function NewTreatmentPage() {
           cost: formData.cost ? parseFloat(formData.cost) : null,
           diagnosisInk: diagnosisInk?.strokes.length ? diagnosisInk : null,
           diagnosisInkDevice: navigator.userAgent,
-          clinicalSheet: useExamCard ? null : clinicalSheet,
+          clinicalSheet: useExamCard || isMegenagna ? null : clinicalSheet,
+          ...(isMegenagna ? { history } : {}),
           ...(useExamCard
             ? {
                 examCard,
@@ -539,6 +543,21 @@ export default function NewTreatmentPage() {
             {isMelodyClinic && dentalChart}
             {treatmentDetailsCard}
           </>
+        ) : isMegenagna === true ? (
+          <Card>
+            <CardContent className="space-y-5 pt-6">
+              <ExamHistoryFields value={history} onChange={setHistory} />
+              <div className="space-y-2">
+                <Label htmlFor="others">Others</Label>
+                <Textarea
+                  id="others"
+                  rows={5}
+                  value={formData.findings}
+                  onChange={(e) => setFormData({ ...formData, findings: e.target.value })}
+                />
+              </div>
+            </CardContent>
+          </Card>
         ) : (
           <>
             {/* Clinical Notes */}
