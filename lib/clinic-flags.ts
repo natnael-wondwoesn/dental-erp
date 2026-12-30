@@ -77,6 +77,15 @@ export function isAbiyClinicName(name: string | null | undefined): boolean {
   return /\babiy\b/i.test(name ?? '')
 }
 
+/**
+ * Which of Abiy's two card runs a number belongs to. Brace numbers count up from 1002, below the
+ * last paper number (7470); everything else is a standard patient.
+ */
+export function abiyPatientType(cardNumber: string): 'Brace' | 'Standard' {
+  const running = /^02\/(\d+)\//.exec(cardNumber)?.[1]
+  return running && Number(running) < 7470 ? 'Brace' : 'Standard'
+}
+
 /** Abiy's way of working: Abiy itself and the sales demo, which shows it without Abiy's branding. */
 export function usesAbiyWorkflow(name: string | null | undefined): boolean {
   return isAbiyClinicName(name) || /\bdemo\b/i.test(name ?? '')

@@ -5,7 +5,12 @@ import { useTenantAccess } from '@/components/saas/tenant-access'
 import { requiredAge, requiredGender } from '@/lib/hms/registration'
 import { useBtfanaClinic } from '@/hooks/use-btfana-clinic'
 import { useClinicMatch } from '@/hooks/use-clinic-match'
-import { usesAbiyWorkflow, isGoodNewsClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
+import {
+  isAbiyClinicName,
+  usesAbiyWorkflow,
+  isGoodNewsClinicName,
+  isMelodyClinicName,
+} from '@/lib/clinic-flags'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
@@ -50,6 +55,9 @@ export default function NewPatientPage() {
   // Abiy registers name, age, phone and address (with sub-city and woreda) and nothing else.
   const abiy = useClinicMatch(usesAbiyWorkflow)
   const slim = isBtfana === true || melody === true || abiy === true
+  // Abiy first asks which kind of patient this is: each kind has its own run of card numbers.
+  const twoKinds = useClinicMatch(isAbiyClinicName)
+  const [patientType, setPatientType] = useState<'standard' | 'brace' | null>(null)
 
   const [form, setForm] = useState({
     firstName: '',
@@ -117,6 +125,7 @@ export default function NewPatientPage() {
     setSubmitting(true)
     try {
       const payload: Record<string, unknown> = {
+        ...(patientType && { patientType }),
         firstName: form.firstName,
         lastName: form.lastName,
         phone: form.phone,
@@ -171,6 +180,32 @@ export default function NewPatientPage() {
     } finally {
       setSubmitting(false)
     }
+  }
+
+  if (twoKinds && !patientType) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-6">
+        <h1 className="text-center text-2xl font-bold">What kind of patient?</h1>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {(
+            [
+              ['standard', 'Standard Patient', 'Regular dental care'],
+              ['brace', 'Brace Patient', 'Braces treatment'],
+            ] as const
+          ).map(([kind, title, text]) => (
+            <button
+              key={kind}
+              type="button"
+              onClick={() => setPatientType(kind)}
+              className="bg-card hover:border-primary hover:bg-primary/5 focus-visible:ring-ring flex aspect-square flex-col items-center justify-center gap-3 rounded-xl border-2 p-6 text-center focus-visible:ring-2 focus-visible:outline-none"
+            >
+              <span className="text-2xl font-bold">{title}</span>
+              <span className="text-muted-foreground">{text}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    )
   }
 
   return (
