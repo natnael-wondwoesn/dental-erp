@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Textarea } from '@/components/ui/textarea'
 import { CARIES_CLASSES, MOBILE_DEGREES, type AbiyExamCard } from '@/lib/abiy-exam-card'
+import type { DentalHistory } from '@/lib/dental-history'
 
 const toggle = (list: string[], option: string, on: boolean) =>
   on ? [...list, option] : list.filter((o) => o !== option)
@@ -48,6 +49,101 @@ function Check({
         {label}
       </Label>
     </div>
+  )
+}
+
+/** "Medical History" and "Dental History" tick boxes (exam card and clinical assessment). */
+export function ExamHistoryFields({
+  value,
+  onChange,
+}: {
+  value: DentalHistory
+  onChange: (next: DentalHistory) => void
+}) {
+  const set = <K extends keyof DentalHistory>(key: K, v: DentalHistory[K]) =>
+    onChange({ ...value, [key]: v })
+
+  return (
+    <>
+      <Section title="Medical History">
+        <div className="flex flex-wrap gap-6">
+          <Check
+            id="ec-drug-allergy"
+            label="Drug Allergy"
+            checked={value.drugAllergy}
+            onChange={(v) => set('drugAllergy', v)}
+          />
+          <Check
+            id="ec-gi"
+            label="GI Problem"
+            checked={value.giProblem}
+            onChange={(v) => set('giProblem', v)}
+          />
+        </div>
+      </Section>
+
+      <Section title="Dental History">
+        <div className="space-y-4">
+          <div>
+            <div className="mb-2 text-sm font-medium">Missed Teeth</div>
+            <Check
+              id="ec-missed"
+              label="Missed Teeth"
+              checked={value.missedTeeth}
+              onChange={(v) => set('missedTeeth', v)}
+            />
+          </div>
+          <div>
+            <div className="mb-2 text-sm font-medium">Mobile Teeth</div>
+            <div className="flex flex-wrap gap-6">
+              {MOBILE_DEGREES.map((d) => (
+                <Check
+                  key={d}
+                  id={`ec-mobile-${d}`}
+                  label={d}
+                  checked={value.mobileTeeth.includes(d)}
+                  onChange={(on) => set('mobileTeeth', toggle(value.mobileTeeth, d, on))}
+                />
+              ))}
+            </div>
+          </div>
+          <div>
+            <div className="mb-2 text-sm font-medium">Dental Caries</div>
+            <div className="grid max-w-md grid-cols-3 gap-x-6 gap-y-3">
+              {CARIES_CLASSES.map((c) => (
+                <Check
+                  key={c}
+                  id={`ec-caries-${c}`}
+                  label={`Class ${c}`}
+                  checked={value.dentalCaries.includes(c)}
+                  onChange={(on) => set('dentalCaries', toggle(value.dentalCaries, c, on))}
+                />
+              ))}
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-6">
+            <Check
+              id="ec-filling"
+              label="Filling Teeth"
+              checked={value.fillingTeeth}
+              onChange={(v) => set('fillingTeeth', v)}
+            />
+            <Check
+              id="ec-rct"
+              label="RCT Done"
+              checked={value.rctDone}
+              onChange={(v) => set('rctDone', v)}
+            />
+            <Check
+              id="ec-prosthesis"
+              label="Prosthesis"
+              checked={value.prosthesis}
+              onChange={(v) => set('prosthesis', v)}
+            />
+          </div>
+        </div>
+      </Section>
+    </>
   )
 }
 
@@ -201,84 +297,7 @@ export function AbiyExamCardForm({
         </Field>
       </Section>
 
-      <Section title="Medical History">
-        <div className="flex flex-wrap gap-6">
-          <Check
-            id="ec-drug-allergy"
-            label="Drug Allergy"
-            checked={value.drugAllergy}
-            onChange={(v) => set('drugAllergy', v)}
-          />
-          <Check
-            id="ec-gi"
-            label="GI Problem"
-            checked={value.giProblem}
-            onChange={(v) => set('giProblem', v)}
-          />
-        </div>
-      </Section>
-
-      <Section title="Dental History">
-        <div className="space-y-4">
-          <div>
-            <div className="mb-2 text-sm font-medium">Missed Teeth</div>
-            <Check
-              id="ec-missed"
-              label="Missed Teeth"
-              checked={value.missedTeeth}
-              onChange={(v) => set('missedTeeth', v)}
-            />
-          </div>
-          <div>
-            <div className="mb-2 text-sm font-medium">Mobile Teeth</div>
-            <div className="flex flex-wrap gap-6">
-              {MOBILE_DEGREES.map((d) => (
-                <Check
-                  key={d}
-                  id={`ec-mobile-${d}`}
-                  label={d}
-                  checked={value.mobileTeeth.includes(d)}
-                  onChange={(on) => set('mobileTeeth', toggle(value.mobileTeeth, d, on))}
-                />
-              ))}
-            </div>
-          </div>
-          <div>
-            <div className="mb-2 text-sm font-medium">Dental Caries</div>
-            <div className="grid max-w-md grid-cols-3 gap-x-6 gap-y-3">
-              {CARIES_CLASSES.map((c) => (
-                <Check
-                  key={c}
-                  id={`ec-caries-${c}`}
-                  label={`Class ${c}`}
-                  checked={value.dentalCaries.includes(c)}
-                  onChange={(on) => set('dentalCaries', toggle(value.dentalCaries, c, on))}
-                />
-              ))}
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-6">
-            <Check
-              id="ec-filling"
-              label="Filling Teeth"
-              checked={value.fillingTeeth}
-              onChange={(v) => set('fillingTeeth', v)}
-            />
-            <Check
-              id="ec-rct"
-              label="RCT Done"
-              checked={value.rctDone}
-              onChange={(v) => set('rctDone', v)}
-            />
-            <Check
-              id="ec-prosthesis"
-              label="Prosthesis"
-              checked={value.prosthesis}
-              onChange={(v) => set('prosthesis', v)}
-            />
-          </div>
-        </div>
-      </Section>
+      <ExamHistoryFields value={value} onChange={(history) => onChange({ ...value, ...history })} />
 
       <Section title="Diagnosis and Treatment">
         <Field id="ec-with" label="With">

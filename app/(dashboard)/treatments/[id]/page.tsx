@@ -1,7 +1,7 @@
 'use client'
 
 import { useClinicMatch } from '@/hooks/use-clinic-match'
-import { isMelodyClinicName } from '@/lib/clinic-flags'
+import { isMegenagnaClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
 import { XrayImages } from '@/components/xray/xray-images'
 import { useState, useEffect, use } from 'react'
 import { useRouter } from 'next/navigation'
@@ -128,6 +128,7 @@ export default function TreatmentDetailPage({ params }: { params: Promise<{ id: 
   const { id } = use(params)
   const router = useRouter()
   const isMelody = useClinicMatch(isMelodyClinicName) === true
+  const isMegenagna = useClinicMatch(isMegenagnaClinicName)
   const [treatment, setTreatment] = useState<Treatment | null>(null)
   const [loading, setLoading] = useState(true)
   const [completeDialogOpen, setCompleteDialogOpen] = useState(false)
@@ -722,11 +723,13 @@ export default function TreatmentDetailPage({ params }: { params: Promise<{ id: 
                   <FileText className="mr-2 h-4 w-4" /> Medical certificate
                 </Button>
               </Link>
-              <Link href={`/patients/${treatment.patient.id}/chart`}>
-                <Button variant="outline" size="sm" className="w-full justify-start">
-                  <Stethoscope className="mr-2 h-4 w-4" /> Dental patient chart
-                </Button>
-              </Link>
+              {isMegenagna === false && (
+                <Link href={`/patients/${treatment.patient.id}/chart`}>
+                  <Button variant="outline" size="sm" className="w-full justify-start">
+                    <Stethoscope className="mr-2 h-4 w-4" /> Dental patient chart
+                  </Button>
+                </Link>
+              )}
               <Button
                 variant="outline"
                 size="sm"

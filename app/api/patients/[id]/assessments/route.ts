@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAuthAndRole } from '@/lib/api-helpers'
+import { serializeDentalHistory } from '@/lib/dental-history'
 import {
   nextTreatmentNumber,
   parseAssessmentInput,
@@ -52,12 +53,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const body = await req.json().catch(() => null)
     // Golden's orthodontic examination card: stored whole, and only accepted for Golden.
     const card = serializeGoldenOrthoCard((body as { card?: unknown } | null)?.card)
+    // Medical and dental history ticks, kept in the same card column.
+    const history = serializeDentalHistory((body as { history?: unknown } | null)?.history)
     const parsed = card
       ? ({
           ok: true,
           value: { vitalSigns: null, others: null, procedure: null, procedureId: null, cost: null },
         } as const)
-      : parseAssessmentInput(body)
+      : parseAssessmentInput(body, history !== null)
     if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 })
     const input = parsed.value
 
@@ -137,7 +140,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
               procedureId: input.procedureId,
               procedureCategory,
               cost,
-              card,
+              card: card ?? history,
             },
             include,
           })

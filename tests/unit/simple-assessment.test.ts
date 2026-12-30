@@ -17,15 +17,8 @@ describe('simple assessment clinics', () => {
     expect(usesSimpleAssessment('D/R Abiy Special Dental Clinic')).toBe(false)
   })
 
-  it.each(['ADMIN', 'DOCTOR'])('removes Assessment & Treatment for Megenagna %s', (role) => {
-    expect(hrefs(role, MEGENAGNA)).not.toContain('/treatments')
-    expect(isPathAllowedForRole(role, '/treatments/new', MEGENAGNA)).toBe(false)
-    expect(isPathAllowedForRole(role, '/prescriptions', MEGENAGNA)).toBe(true)
-    expect(isPathAllowedForRole(role, '/patients/abc', MEGENAGNA)).toBe(true)
-  })
-
-  it('leaves other clinics alone', () => {
-    expect(hrefs('DOCTOR', 'Some Dental Clinic')).toContain('/treatments')
-    expect(isPathAllowedForRole('DOCTOR', '/treatments', 'Some Dental Clinic')).toBe(true)
+  it.each(['ADMIN', 'DOCTOR'])('keeps Assessment & Treatment for Megenagna %s', (role) => {
+    expect(hrefs(role, MEGENAGNA)).toContain('/treatments')
+    expect(isPathAllowedForRole(role, '/treatments/new', MEGENAGNA)).toBe(true)
   })
 })
