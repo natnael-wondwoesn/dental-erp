@@ -11,6 +11,8 @@ const hrefs = (role: string, clinic: string) =>
 describe('simple assessment clinics', () => {
   it('covers btFana and Megenagna only', () => {
     expect(usesSimpleAssessment(MEGENAGNA)).toBe(true)
+    // The name exactly as the live clinic record spells it.
+    expect(usesSimpleAssessment('Megnagna speciality dental clinic')).toBe(true)
     expect(usesSimpleAssessment('btFana Speciality Dental Clinic')).toBe(true)
     expect(usesSimpleAssessment('D/R Abiy Special Dental Clinic')).toBe(false)
   })

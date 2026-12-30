@@ -3,9 +3,9 @@ export function isBtfanaClinicName(name: string | null | undefined): boolean {
   return /btfana/i.test(name ?? '')
 }
 
-/** Megenagna, by clinic name. */
+/** Megenagna, by clinic name. Its own record spells it "Megnagna", so accept both. */
 export function isMegenagnaClinicName(name: string | null | undefined): boolean {
-  return /megenagna/i.test(name ?? '')
+  return /mege?nagna/i.test(name ?? '')
 }
 
 /** Clinics whose only assessment tool is "New Assessment" on the patient page, with its history table. */
