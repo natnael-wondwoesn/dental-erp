@@ -147,6 +147,7 @@ export async function POST(request: NextRequest) {
       emergencyContactPhone,
       emergencyContactRelation,
       medicalHistory,
+      patientType,
     } = body
 
     // Validate required fields
@@ -180,7 +181,9 @@ export async function POST(request: NextRequest) {
     }
 
     // Generate patient ID for this hospital
-    const patientId = (await nextCardNumber(hospitalId)) ?? (await generatePatientId(hospitalId))
+    const patientId =
+      (await nextCardNumber(hospitalId, { brace: patientType === 'brace' })) ??
+      (await generatePatientId(hospitalId))
 
     // Create patient with medical history
     const patient = await prisma.patient.create({

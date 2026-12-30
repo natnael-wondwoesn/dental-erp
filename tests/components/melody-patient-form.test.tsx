@@ -102,6 +102,8 @@ describe('patient forms by clinic', () => {
   it('Abiy registers name, age, phone and address with sub-city and woreda only', async () => {
     clinicNamed('D/R Abiy Special Dental Clinic')
     render(<NewPatientPage />)
+    // the choice between the two kinds of patient comes before the form
+    ;(await screen.findByRole('button', { name: /Brace Patient/ })).click()
     for (const label of ['First Name *', 'Last Name *', 'Age *', 'Phone *', 'Address *'])
       expect(await screen.findByLabelText(label)).toBeRequired()
     expect(screen.getByLabelText('Sub-city')).toBeInTheDocument()

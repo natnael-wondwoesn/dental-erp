@@ -47,6 +47,8 @@ import { ErpModuleOverview } from '@/components/dashboard/erp-overview'
 import { ExportMenu } from '@/components/ui/export-menu'
 import { useLanguage } from '@/lib/i18n'
 import { useBtfanaClinic } from '@/hooks/use-btfana-clinic'
+import { useClinicMatch } from '@/hooks/use-clinic-match'
+import { abiyPatientType, isAbiyClinicName } from '@/lib/clinic-flags'
 import { BtfanaPatientManagement } from '@/components/patients/btfana-patient-management'
 
 interface Patient {
@@ -78,6 +80,8 @@ export default function PatientsPage() {
 
 function StandardPatientsPage() {
   const { t } = useLanguage()
+  // Abiy keeps standard and brace patients on separate card runs, so the list says which is which.
+  const showType = useClinicMatch(isAbiyClinicName) === true
   const router = useRouter()
   const [patients, setPatients] = useState<Patient[]>([])
   const [loading, setLoading] = useState(true)
@@ -252,6 +256,7 @@ function StandardPatientsPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>{t('Patient ID')}</TableHead>
+                      {showType && <TableHead>{t('Type')}</TableHead>}
                       <TableHead>{t('Name')}</TableHead>
                       <TableHead>{t('Contact')}</TableHead>
                       <TableHead>{t('Gender')}</TableHead>
@@ -317,6 +322,7 @@ function StandardPatientsPage() {
                         <div className="min-w-0">
                           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                             {patient.patientId}
+                            {showType && ` · ${abiyPatientType(patient.patientId)}`}
                           </p>
                           <div className="mt-1 flex items-center gap-2">
                             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10">
@@ -388,6 +394,7 @@ function StandardPatientsPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>{t('Patient ID')}</TableHead>
+                      {showType && <TableHead>{t('Type')}</TableHead>}
                       <TableHead>{t('Name')}</TableHead>
                       <TableHead>{t('Contact')}</TableHead>
                       <TableHead>{t('Gender')}</TableHead>
@@ -405,6 +412,11 @@ function StandardPatientsPage() {
                         <TableCell>
                           <div className="font-medium">{patient.patientId}</div>
                         </TableCell>
+                        {showType && (
+                          <TableCell>
+                            <Badge variant="outline">{abiyPatientType(patient.patientId)}</Badge>
+                          </TableCell>
+                        )}
                         <TableCell>
                           <div className="flex items-center gap-2">
                             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10">
