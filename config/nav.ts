@@ -542,7 +542,8 @@ export function isPathAllowedForRole(
   path: string,
   clinicName?: string | null
 ): boolean {
-  if (role === 'ADMIN') return !isHiddenSegment(role, clinicName, firstSegment(path))
+  if (isHiddenSegment(role, clinicName, firstSegment(path))) return false
+  if (role === 'ADMIN') return true
   if (path === '/settings/password') return true
   const restricted = restrictedSegments(role, clinicName)
   if (restricted) return restricted.has(firstSegment(path))
