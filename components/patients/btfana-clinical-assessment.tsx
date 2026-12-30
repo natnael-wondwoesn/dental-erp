@@ -30,11 +30,22 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { useClinicMatch } from '@/hooks/use-clinic-match'
+import { isMegenagnaClinicName } from '@/lib/clinic-flags'
+import { ExamHistoryFields } from '@/components/treatments/abiy-exam-card'
+import {
+  dentalHistoryRows,
+  EMPTY_DENTAL_HISTORY,
+  hasDentalHistory,
+  parseDentalHistory,
+  type DentalHistory,
+} from '@/lib/dental-history'
 
 export interface AssessmentRecord {
   id: string
   treatmentNo: string
   vitalSigns: string | null
+  card?: string | null
   others: string | null
   procedure: string | null
   procedureCategory: string | null
@@ -95,6 +106,9 @@ export function ClinicalAssessmentDialog({
   const [procedureKey, setProcedureKey] = useState('')
   const [otherProcedure, setOtherProcedure] = useState('')
   const [cost, setCost] = useState('')
+  // Megenagna ticks history boxes where other clinics type vital signs.
+  const usesHistoryTicks = useClinicMatch(isMegenagnaClinicName) === true
+  const [history, setHistory] = useState<DentalHistory>(EMPTY_DENTAL_HISTORY)
   const [vitalSigns, setVitalSigns] = useState('')
   const [others, setOthers] = useState('')
   const [busy, setBusy] = useState(false)
@@ -107,6 +121,7 @@ export function ClinicalAssessmentDialog({
     setProcedureKey('')
     setOtherProcedure('')
     setCost('')
+    setHistory(EMPTY_DENTAL_HISTORY)
     setVitalSigns('')
     setOthers('')
     setError('')
@@ -135,7 +150,9 @@ export function ClinicalAssessmentDialog({
   const hasProcedure =
     procedureKey !== '' && (procedureKey !== OTHER || otherProcedure.trim() !== '')
   const canSave =
-    !busy && !saved && (vitalSigns.trim() !== '' || others.trim() !== '' || hasProcedure)
+    !busy &&
+    !saved &&
+    (vitalSigns.trim() !== '' || hasDentalHistory(history) || others.trim() !== '' || hasProcedure)
 
   async function save() {
     if (!canSave) return
@@ -146,7 +163,7 @@ export function ClinicalAssessmentDialog({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          vitalSigns,
+          ...(usesHistoryTicks ? { history } : { vitalSigns }),
           others,
           procedureId: procedureKey && procedureKey !== OTHER ? procedureKey : undefined,
           procedure: procedureKey === OTHER ? otherProcedure : undefined,
@@ -232,15 +249,19 @@ export function ClinicalAssessmentDialog({
             </div>
           )}
 
-          <div>
-            <Label htmlFor="ca-vital">Vital signs</Label>
-            <Textarea
-              id="ca-vital"
-              rows={4}
-              value={vitalSigns}
-              onChange={(e) => setVitalSigns(e.target.value)}
-            />
-          </div>
+          {usesHistoryTicks ? (
+            <ExamHistoryFields value={history} onChange={setHistory} />
+          ) : (
+            <div>
+              <Label htmlFor="ca-vital">Vital signs</Label>
+              <Textarea
+                id="ca-vital"
+                rows={4}
+                value={vitalSigns}
+                onChange={(e) => setVitalSigns(e.target.value)}
+              />
+            </div>
+          )}
 
           <div>
             <Label htmlFor="ca-others">Others</Label>
@@ -398,10 +419,20 @@ export function AssessmentHistoryTable({
                   <dd className="mt-1">{etb(viewing.cost)}</dd>
                 </div>
               </div>
-              <div>
-                <dt className="text-xs font-semibold uppercase text-slate-400">Vital signs</dt>
-                <dd className="mt-1 whitespace-pre-wrap">{viewing.vitalSigns || '-'}</dd>
-              </div>
+              {dentalHistoryRows(parseDentalHistory(viewing.card) ?? EMPTY_DENTAL_HISTORY).map(
+                ([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-xs font-semibold uppercase text-slate-400">{label}</dt>
+                    <dd className="mt-1">{value}</dd>
+                  </div>
+                )
+              )}
+              {(viewing.vitalSigns || !parseDentalHistory(viewing.card)) && (
+                <div>
+                  <dt className="text-xs font-semibold uppercase text-slate-400">Vital signs</dt>
+                  <dd className="mt-1 whitespace-pre-wrap">{viewing.vitalSigns || '-'}</dd>
+                </div>
+              )}
               <div>
                 <dt className="text-xs font-semibold uppercase text-slate-400">Others</dt>
                 <dd className="mt-1 whitespace-pre-wrap">{viewing.others || '-'}</dd>

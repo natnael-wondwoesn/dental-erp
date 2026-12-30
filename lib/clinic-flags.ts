@@ -3,12 +3,12 @@ export function isBtfanaClinicName(name: string | null | undefined): boolean {
   return /btfana/i.test(name ?? '')
 }
 
-/** Megenagna, by clinic name. */
+/** Megenagna, by clinic name. Its own record spells it "Megnagna", so accept both. */
 export function isMegenagnaClinicName(name: string | null | undefined): boolean {
-  return /megenagna/i.test(name ?? '')
+  return /mege?nagna/i.test(name ?? '')
 }
 
-/** Clinics whose only assessment tool is "New Assessment" on the patient page, with its history table. */
+/** Clinics whose patient page uses "New Assessment" and its history table. */
 export function usesSimpleAssessment(name: string | null | undefined): boolean {
   return isBtfanaClinicName(name) || isMegenagnaClinicName(name)
 }
@@ -195,7 +195,6 @@ export function isHiddenSegment(
   clinicName: string | null | undefined,
   segment: string
 ): boolean {
-  if (isMegenagnaClinicName(clinicName) && segment === 'treatments') return true
   return isAbiyAdmin(role, clinicName) && ABIY_ADMIN_HIDDEN_SEGMENTS.has(segment)
 }
 

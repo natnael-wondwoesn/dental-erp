@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAuthAndRole } from '@/lib/api-helpers'
+import { serializeDentalHistory } from '@/lib/dental-history'
 import {
   nextTreatmentNumber,
   parseAssessmentInput,
   treatmentNumberPrefix,
 } from '@/lib/patient-assessment'
 import { serializeGoldenOrthoCard } from '@/lib/golden-ortho-card'
-import { isGoldenClinicName } from '@/lib/clinic-flags'
+import { isGoldenClinicName, isMegenagnaClinicName } from '@/lib/clinic-flags'
 
 const include = {
   doctor: { select: { id: true, firstName: true, lastName: true } },
@@ -52,12 +53,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const body = await req.json().catch(() => null)
     // Golden's orthodontic examination card: stored whole, and only accepted for Golden.
     const card = serializeGoldenOrthoCard((body as { card?: unknown } | null)?.card)
+    // Medical and dental history ticks, kept in the same card column.
+    const history = serializeDentalHistory((body as { history?: unknown } | null)?.history)
     const parsed = card
       ? ({
           ok: true,
           value: { vitalSigns: null, others: null, procedure: null, procedureId: null, cost: null },
         } as const)
-      : parseAssessmentInput(body)
+      : parseAssessmentInput(body, history !== null)
     if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 })
     const input = parsed.value
 
@@ -79,6 +82,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     ])
     if (!patient) return NextResponse.json({ error: 'Patient not found' }, { status: 404 })
     if (!doctor) return NextResponse.json({ error: 'Staff record not found' }, { status: 403 })
+    if (history && !isMegenagnaClinicName(hospital?.name)) {
+      return NextResponse.json({ error: 'History tick boxes are not enabled' }, { status: 403 })
+    }
     if (card && !isGoldenClinicName(hospital?.name)) {
       return NextResponse.json({ error: 'Examination card is not enabled' }, { status: 403 })
     }
@@ -137,7 +143,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
               procedureId: input.procedureId,
               procedureCategory,
               cost,
-              card,
+              card: card ?? history,
             },
             include,
           })

@@ -14,10 +14,11 @@ export type AssessmentInput = {
 
 /**
  * Trim the text boxes and validate the cost (ETB, optional, 0 or more, at most 2 decimals).
- * At least one of vital signs, others or a procedure must be filled in.
+ * At least one of vital signs, others, a procedure or a ticked history box must be filled in.
  */
 export function parseAssessmentInput(
-  body: unknown
+  body: unknown,
+  hasTicks = false
 ): { ok: true; value: AssessmentInput } | { ok: false; error: string } {
   const raw = (body ?? {}) as Record<string, unknown>
   const clean = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
@@ -26,7 +27,7 @@ export function parseAssessmentInput(
   const procedure = clean(raw.procedure)
   const procedureId = clean(raw.procedureId)
 
-  if (!vitalSigns && !others && !procedure && !procedureId) {
+  if (!vitalSigns && !others && !procedure && !procedureId && !hasTicks) {
     return { ok: false, error: 'Enter vital signs, other notes or a procedure before saving.' }
   }
   if (vitalSigns.length > ASSESSMENT_MAX_LENGTH || others.length > ASSESSMENT_MAX_LENGTH) {
