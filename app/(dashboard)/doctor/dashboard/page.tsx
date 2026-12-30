@@ -1,5 +1,7 @@
 'use client'
 
+import { useClinicMatch } from '@/hooks/use-clinic-match'
+import { usesSimpleAssessment } from '@/lib/clinic-flags'
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import {
@@ -89,6 +91,7 @@ function Metric({
 }
 
 export default function DoctorDashboardPage() {
+  const simpleAssessment = useClinicMatch(usesSimpleAssessment) === true
   const [data, setData] = useState<DoctorDashboardData | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -148,9 +151,11 @@ export default function DoctorDashboardPage() {
             <Link href="/appointments/queue">
               <Button variant="secondary">Open queue</Button>
             </Link>
-            <Link href="/treatments/new">
-              <Button className="bg-white text-[#0769e7] hover:bg-blue-50">New treatment</Button>
-            </Link>
+            {!simpleAssessment && (
+              <Link href="/treatments/new">
+                <Button className="bg-white text-[#0769e7] hover:bg-blue-50">New treatment</Button>
+              </Link>
+            )}
           </div>
         </div>
       </section>
@@ -200,73 +205,77 @@ export default function DoctorDashboardPage() {
           </CardContent>
         </Card>
 
+        {!simpleAssessment && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Follow-ups due in 7 days</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {data.followUps.length === 0 && (
+                <p className="text-sm text-muted-foreground">No follow-ups due.</p>
+              )}
+              {data.followUps.map((treatment) => (
+                <Link
+                  key={treatment.id}
+                  href={`/treatments/${treatment.id}`}
+                  className="flex items-center justify-between rounded-2xl border p-4 hover:bg-muted/40"
+                >
+                  <div>
+                    <p className="font-medium">
+                      {treatment.patient.firstName} {treatment.patient.lastName}
+                    </p>
+                    <p className="mt-1 text-sm text-muted-foreground">{treatment.procedure.name}</p>
+                  </div>
+                  <span className="flex items-center gap-2 text-sm text-amber-700">
+                    <Clock3 className="h-4 w-4" />
+                    {new Date(treatment.followUpDate).toLocaleDateString('en-ET')}
+                  </span>
+                </Link>
+              ))}
+            </CardContent>
+          </Card>
+        )}
+      </section>
+
+      {!simpleAssessment && (
         <Card>
-          <CardHeader>
-            <CardTitle>Follow-ups due in 7 days</CardTitle>
+          <CardHeader className="flex-row items-center justify-between">
+            <CardTitle>Active treatments</CardTitle>
+            <Link
+              href="/treatments"
+              className="flex items-center gap-1 text-sm font-semibold text-primary"
+            >
+              All treatments <ArrowRight className="h-4 w-4" />
+            </Link>
           </CardHeader>
-          <CardContent className="space-y-3">
-            {data.followUps.length === 0 && (
-              <p className="text-sm text-muted-foreground">No follow-ups due.</p>
+          <CardContent className="grid gap-3 md:grid-cols-2">
+            {data.activeTreatments.length === 0 && (
+              <p className="text-sm text-muted-foreground">No active treatments.</p>
             )}
-            {data.followUps.map((treatment) => (
+            {data.activeTreatments.map((treatment) => (
               <Link
                 key={treatment.id}
                 href={`/treatments/${treatment.id}`}
-                className="flex items-center justify-between rounded-2xl border p-4 hover:bg-muted/40"
+                className="rounded-2xl border p-4 hover:bg-muted/40"
               >
-                <div>
-                  <p className="font-medium">
-                    {treatment.patient.firstName} {treatment.patient.lastName}
-                  </p>
-                  <p className="mt-1 text-sm text-muted-foreground">{treatment.procedure.name}</p>
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="font-medium">
+                      {treatment.patient.firstName} {treatment.patient.lastName}
+                    </p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {treatment.procedure.name} · {treatment.treatmentNo}
+                    </p>
+                  </div>
+                  <Badge className={statusClass[treatment.status]}>
+                    {treatment.status.replaceAll('_', ' ')}
+                  </Badge>
                 </div>
-                <span className="flex items-center gap-2 text-sm text-amber-700">
-                  <Clock3 className="h-4 w-4" />
-                  {new Date(treatment.followUpDate).toLocaleDateString('en-ET')}
-                </span>
               </Link>
             ))}
           </CardContent>
         </Card>
-      </section>
-
-      <Card>
-        <CardHeader className="flex-row items-center justify-between">
-          <CardTitle>Active treatments</CardTitle>
-          <Link
-            href="/treatments"
-            className="flex items-center gap-1 text-sm font-semibold text-primary"
-          >
-            All treatments <ArrowRight className="h-4 w-4" />
-          </Link>
-        </CardHeader>
-        <CardContent className="grid gap-3 md:grid-cols-2">
-          {data.activeTreatments.length === 0 && (
-            <p className="text-sm text-muted-foreground">No active treatments.</p>
-          )}
-          {data.activeTreatments.map((treatment) => (
-            <Link
-              key={treatment.id}
-              href={`/treatments/${treatment.id}`}
-              className="rounded-2xl border p-4 hover:bg-muted/40"
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="font-medium">
-                    {treatment.patient.firstName} {treatment.patient.lastName}
-                  </p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {treatment.procedure.name} · {treatment.treatmentNo}
-                  </p>
-                </div>
-                <Badge className={statusClass[treatment.status]}>
-                  {treatment.status.replaceAll('_', ' ')}
-                </Badge>
-              </div>
-            </Link>
-          ))}
-        </CardContent>
-      </Card>
+      )}
     </div>
   )
 }

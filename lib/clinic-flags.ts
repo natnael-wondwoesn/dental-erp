@@ -3,6 +3,16 @@ export function isBtfanaClinicName(name: string | null | undefined): boolean {
   return /btfana/i.test(name ?? '')
 }
 
+/** Megenagna, by clinic name. */
+export function isMegenagnaClinicName(name: string | null | undefined): boolean {
+  return /megenagna/i.test(name ?? '')
+}
+
+/** Clinics whose only assessment tool is "New Assessment" on the patient page, with its history table. */
+export function usesSimpleAssessment(name: string | null | undefined): boolean {
+  return isBtfanaClinicName(name) || isMegenagnaClinicName(name)
+}
+
 /** Golden-only features (follow-up notes, orthodontic examination card), by clinic name. */
 export function isGoldenClinicName(name: string | null | undefined): boolean {
   return /golden/i.test(name ?? '')
@@ -176,6 +186,7 @@ export function isHiddenSegment(
   clinicName: string | null | undefined,
   segment: string
 ): boolean {
+  if (isMegenagnaClinicName(clinicName) && segment === 'treatments') return true
   return isAbiyAdmin(role, clinicName) && ABIY_ADMIN_HIDDEN_SEGMENTS.has(segment)
 }
 

@@ -30,7 +30,7 @@ import { useTenantAccess } from '@/components/saas/tenant-access'
 import { useBtfanaClinic } from '@/hooks/use-btfana-clinic'
 import { useClinicMatch } from '@/hooks/use-clinic-match'
 import { XrayImages } from '@/components/xray/xray-images'
-import { usesAbiyWorkflow, isMelodyClinicName } from '@/lib/clinic-flags'
+import { usesAbiyWorkflow, usesSimpleAssessment, isMelodyClinicName } from '@/lib/clinic-flags'
 import { useGoldenClinic } from '@/hooks/use-golden-clinic'
 import { GoldenAssessmentsSection } from '@/components/patients/golden-assessments'
 import { FollowUpNotesSection } from '@/components/patients/golden-follow-ups'
@@ -108,6 +108,7 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
   const { t } = useLanguage()
   const access = useTenantAccess()
   const isBtfana = useBtfanaClinic()
+  const simpleAssessment = useClinicMatch(usesSimpleAssessment)
   const isMelody = useClinicMatch(isMelodyClinicName)
   const isGolden = useGoldenClinic()
   const isAbiy = useClinicMatch(usesAbiyWorkflow)
@@ -251,7 +252,7 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
             <ArrowLeft className="h-4 w-4" /> {t('Patient list')}
           </button>
           <div className="flex items-center gap-2">
-            {isBtfana === true && ['ADMIN', 'DOCTOR'].includes(currentRole || '') && (
+            {simpleAssessment === true && ['ADMIN', 'DOCTOR'].includes(currentRole || '') && (
               <button
                 type="button"
                 onClick={() => setAssessmentOpen(true)}
@@ -262,12 +263,14 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
             )}
             {isBtfana === false && (
               <>
-                <Link
-                  href={`/patients/${patient.id}/chart`}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#086be6] px-4 py-2 text-sm font-semibold text-white shadow-sm"
-                >
-                  <Stethoscope className="h-4 w-4" /> {t('Dental chart')}
-                </Link>
+                {simpleAssessment === false && (
+                  <Link
+                    href={`/patients/${patient.id}/chart`}
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#086be6] px-4 py-2 text-sm font-semibold text-white shadow-sm"
+                  >
+                    <Stethoscope className="h-4 w-4" /> {t('Dental chart')}
+                  </Link>
+                )}
                 {!hidesBraces && (!access || (access.modules as string[]).includes('braces')) && (
                   <Link
                     href={`/patients/${patient.id}/braces`}
@@ -393,10 +396,10 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
                 canAdd={['ADMIN', 'DOCTOR'].includes(currentRole || '')}
               />
             )}
-            {isBtfana === true && (
+            {simpleAssessment === true && (
               <AssessmentHistoryTable patientId={patient.id} refreshKey={assessmentRefresh} />
             )}
-            {isBtfana === false && (
+            {simpleAssessment === false && (
               <section className="rounded-[22px] border border-slate-100 bg-white p-5 shadow-[0_8px_30px_rgba(28,55,90,.06)] sm:p-7">
                 <div className="grid grid-cols-3 rounded-xl bg-[#f3f6fa] p-1">
                   {(
@@ -673,7 +676,7 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
           </aside>
         </div>
       </div>
-      {isBtfana === true && (
+      {simpleAssessment === true && (
         <ClinicalAssessmentDialog
           open={assessmentOpen}
           onOpenChange={setAssessmentOpen}
