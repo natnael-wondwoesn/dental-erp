@@ -5,6 +5,8 @@ import { requireAuthAndRole } from '@/lib/api-helpers'
 import { parseClinicalInkDocument } from '@/lib/clinical-ink'
 import { isFeatureEnabled } from '@/lib/features'
 import { serializeAbiyExamCard } from '@/lib/abiy-exam-card'
+import { serializeDentalHistory } from '@/lib/dental-history'
+import { isMegenagnaClinicName } from '@/lib/clinic-flags'
 import { serializeTreatmentClinicalSheet } from '@/lib/treatment-clinical-sheet'
 
 // Generate unique treatment number
@@ -229,6 +231,17 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Megenagna's history tick boxes are kept in the card column.
+    if (body.history !== undefined) {
+      const hospital = await prisma.hospital.findUnique({
+        where: { id: hospitalId },
+        select: { name: true },
+      })
+      if (!isMegenagnaClinicName(hospital?.name)) {
+        return NextResponse.json({ error: 'History tick boxes are not enabled' }, { status: 403 })
+      }
+    }
+
     // Generate treatment number
     const treatmentNo = await generateTreatmentNo(hospitalId)
 
@@ -245,7 +258,10 @@ export async function POST(request: NextRequest) {
         chiefComplaint,
         diagnosis,
         clinicalSheet: serializeTreatmentClinicalSheet(clinicalSheet),
-        examCard: serializeAbiyExamCard(examCard),
+        examCard:
+          body.history !== undefined
+            ? serializeDentalHistory(body.history)
+            : serializeAbiyExamCard(examCard),
         findings,
         procedureNotes,
         materialsUsed,

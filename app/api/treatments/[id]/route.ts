@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAuthAndRole } from '@/lib/api-helpers'
 import { serializeAbiyExamCard } from '@/lib/abiy-exam-card'
+import { serializeDentalHistory } from '@/lib/dental-history'
+import { isMegenagnaClinicName } from '@/lib/clinic-flags'
 import { serializeTreatmentClinicalSheet } from '@/lib/treatment-clinical-sheet'
 
 // GET - Get single treatment with all details
@@ -132,6 +134,17 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       )
     }
 
+    // Megenagna's history tick boxes are kept in the card column.
+    if (body.history !== undefined) {
+      const hospital = await prisma.hospital.findUnique({
+        where: { id: hospitalId },
+        select: { name: true },
+      })
+      if (!isMegenagnaClinicName(hospital?.name)) {
+        return NextResponse.json({ error: 'History tick boxes are not enabled' }, { status: 403 })
+      }
+    }
+
     const updateData: any = {}
 
     // Only update fields that are provided
@@ -141,6 +154,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     if (body.clinicalSheet !== undefined)
       updateData.clinicalSheet = serializeTreatmentClinicalSheet(body.clinicalSheet)
     if (body.examCard !== undefined) updateData.examCard = serializeAbiyExamCard(body.examCard)
+    if (body.history !== undefined) updateData.examCard = serializeDentalHistory(body.history)
     if (body.findings !== undefined) updateData.findings = body.findings
     if (body.procedureNotes !== undefined) updateData.procedureNotes = body.procedureNotes
     if (body.materialsUsed !== undefined) updateData.materialsUsed = body.materialsUsed

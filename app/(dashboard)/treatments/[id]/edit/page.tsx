@@ -1,6 +1,8 @@
 'use client'
 
-import { isMelodyClinicName } from '@/lib/clinic-flags'
+import { useClinicMatch } from '@/hooks/use-clinic-match'
+import { isMegenagnaClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
+import { EMPTY_DENTAL_HISTORY, parseDentalHistory, type DentalHistory } from '@/lib/dental-history'
 import { use, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Loader2, Save } from 'lucide-react'
@@ -11,7 +13,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { AbiyExamCardForm } from '@/components/treatments/abiy-exam-card'
+import { AbiyExamCardForm, ExamHistoryFields } from '@/components/treatments/abiy-exam-card'
 import {
   EMPTY_ABIY_EXAM_CARD,
   isAbiyClinic,
@@ -27,6 +29,8 @@ export default function EditTreatmentPage({ params }: { params: Promise<{ id: st
   const [title, setTitle] = useState('Treatment')
   const [examCard, setExamCard] = useState<AbiyExamCard>(EMPTY_ABIY_EXAM_CARD)
   const [useExamCard, setUseExamCard] = useState(false)
+  const isMegenagna = useClinicMatch(isMegenagnaClinicName) === true
+  const [history, setHistory] = useState<DentalHistory>(EMPTY_DENTAL_HISTORY)
   const [form, setForm] = useState({
     chiefComplaint: '',
     diagnosis: '',
@@ -46,7 +50,9 @@ export default function EditTreatmentPage({ params }: { params: Promise<{ id: st
         const result = await response.json()
         if (!response.ok) throw new Error(result.error || 'Failed to load treatment')
         setTitle(result.treatmentNo)
-        const saved = parseAbiyExamCard(result.examCard)
+        const ticks = parseDentalHistory(result.examCard)
+        if (ticks) setHistory(ticks)
+        const saved = ticks ? null : parseAbiyExamCard(result.examCard)
         let abiy = Boolean(saved)
         if (!abiy) {
           const brand = await fetch('/api/tenant-branding', { cache: 'no-store' })
@@ -107,6 +113,7 @@ export default function EditTreatmentPage({ params }: { params: Promise<{ id: st
         body: JSON.stringify({
           ...form,
           cost: Number(form.cost),
+          ...(isMegenagna ? { history } : {}),
           ...(useExamCard
             ? {
                 examCard,
@@ -159,7 +166,30 @@ export default function EditTreatmentPage({ params }: { params: Promise<{ id: st
             </CardContent>
           </Card>
         )}
-        {!useExamCard && (
+        {!useExamCard && isMegenagna && (
+          <Card>
+            <CardContent className="space-y-5 pt-6">
+              <ExamHistoryFields value={history} onChange={setHistory} />
+              <Field label="Others">
+                <Textarea
+                  rows={5}
+                  value={form.findings}
+                  onChange={(event) => set('findings', event.target.value)}
+                />
+              </Field>
+              <Field label="Treatment cost (ETB)">
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={form.cost}
+                  onChange={(event) => set('cost', event.target.value)}
+                />
+              </Field>
+            </CardContent>
+          </Card>
+        )}
+        {!useExamCard && !isMegenagna && (
           <Card>
             <CardHeader>
               <CardTitle>Clinical record</CardTitle>
