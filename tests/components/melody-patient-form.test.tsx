@@ -108,8 +108,8 @@ describe('patient forms by clinic', () => {
       expect(await screen.findByLabelText(label)).toBeRequired()
     expect(screen.getByLabelText('Sub-city')).toBeInTheDocument()
     expect(screen.getByLabelText('Woreda')).toBeInTheDocument()
-    for (const label of [...hidden, 'Gender'])
-      expect(screen.queryByText(label)).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Gender *')).toBeInTheDocument()
+    for (const label of hidden) expect(screen.queryByText(label)).not.toBeInTheDocument()
   })
 
   it('only Abiy gets sub-city and woreda', async () => {

@@ -109,6 +109,15 @@ export default function NewPatientPage() {
       return
     }
 
+    if (abiy && !form.gender) {
+      toast({
+        variant: 'destructive',
+        title: 'Validation Error',
+        description: 'Gender is required.',
+      })
+      return
+    }
+
     if (ageRequired) {
       const age = requiredAge(form.age, form.dateOfBirth)
       if (!age.ok) {
@@ -277,21 +286,23 @@ export default function NewPatientPage() {
                   max="150"
                 />
               </div>
-              {(!abiy || ageRequired) && (
-                <div className="space-y-2">
-                  <Label htmlFor="gender">Gender{ageRequired ? ' *' : ''}</Label>
-                  <Select value={form.gender} onValueChange={(v) => updateField('gender', v)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select gender" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="MALE">Male</SelectItem>
-                      <SelectItem value="FEMALE">Female</SelectItem>
-                      {!ageRequired && <SelectItem value="OTHER">Other</SelectItem>}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
+              <div className="space-y-2">
+                <Label htmlFor="gender">Gender{ageRequired || abiy ? ' *' : ''}</Label>
+                <Select
+                  value={form.gender}
+                  onValueChange={(v) => updateField('gender', v)}
+                  required={ageRequired || abiy === true}
+                >
+                  <SelectTrigger id="gender">
+                    <SelectValue placeholder="Select gender" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="MALE">Male</SelectItem>
+                    <SelectItem value="FEMALE">Female</SelectItem>
+                    {!ageRequired && !abiy && <SelectItem value="OTHER">Other</SelectItem>}
+                  </SelectContent>
+                </Select>
+              </div>
               {!slim && (
                 <div className="space-y-2">
                   <Label htmlFor="bloodGroup">Blood Group</Label>
