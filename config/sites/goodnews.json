@@ -1,8 +1,8 @@
 {
   "clinic": {
     "name": {
-      "en": "Good News Dental Clinic",
-      "am": "Good News Dental Clinic"
+      "en": "Good News Speciality Dental Clinic",
+      "am": "Good News Speciality Dental Clinic"
     },
     "tagline": {
       "en": "Dental care you can trust.",
@@ -75,8 +75,8 @@
   "doctors": [],
   "about": {
     "story": {
-      "en": "Good News Dental Clinic",
-      "am": "Good News Dental Clinic"
+      "en": "Good News Speciality Dental Clinic",
+      "am": "Good News Speciality Dental Clinic"
     },
     "metrics": []
   }
