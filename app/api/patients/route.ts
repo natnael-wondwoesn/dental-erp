@@ -1,3 +1,4 @@
+import { usesAbiyWorkflow } from '@/lib/clinic-flags'
 import { nextCardNumber } from '@/lib/patient-card-number'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
@@ -164,6 +165,16 @@ export async function POST(request: NextRequest) {
       const required = requiredAge(age, dateOfBirth)
       if (!required.ok) return NextResponse.json({ error: required.error }, { status: 400 })
       storedAge = required.age
+      const sex = requiredGender(gender)
+      if (!sex.ok) return NextResponse.json({ error: sex.error }, { status: 400 })
+    }
+
+    // Abiy's register records the sex of every patient.
+    const clinic = await prisma.hospital.findUnique({
+      where: { id: hospitalId },
+      select: { name: true },
+    })
+    if (usesAbiyWorkflow(clinic?.name)) {
       const sex = requiredGender(gender)
       if (!sex.ok) return NextResponse.json({ error: sex.error }, { status: 400 })
     }
