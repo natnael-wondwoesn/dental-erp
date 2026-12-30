@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma'
 import { requireAuthAndRole, checkPatientLimit } from '@/lib/api-helpers'
 import { hospitalHasModule } from '@/lib/saas/server'
 import { requiredAge, requiredGender } from '@/lib/hms/registration'
+import { centralRegisterAnswers } from '@/lib/hms/central-register'
 
 // Generate unique patient ID for the hospital
 async function generatePatientId(hospitalId: string): Promise<string> {
@@ -144,6 +145,8 @@ export async function POST(request: NextRequest) {
       aadharNumber,
       occupation,
       referredBy,
+      disabilityStatus,
+      paymentType,
       emergencyContactName,
       emergencyContactPhone,
       emergencyContactRelation,
@@ -178,6 +181,8 @@ export async function POST(request: NextRequest) {
       const sex = requiredGender(gender)
       if (!sex.ok) return NextResponse.json({ error: sex.error }, { status: 400 })
     }
+
+    const register = centralRegisterAnswers(disabilityStatus, paymentType)
 
     // Check for duplicate phone within this hospital
     const existingPatient = await prisma.patient.findFirst({
@@ -218,6 +223,7 @@ export async function POST(request: NextRequest) {
         aadharNumber,
         occupation,
         referredBy,
+        ...register,
         emergencyContactName,
         emergencyContactPhone,
         emergencyContactRelation,

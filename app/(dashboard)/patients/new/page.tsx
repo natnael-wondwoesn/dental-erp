@@ -1,5 +1,6 @@
 'use client'
 
+import { CentralRegisterFields } from '@/components/patients/central-register-fields'
 import { useState } from 'react'
 import { useTenantAccess } from '@/components/saas/tenant-access'
 import { requiredAge, requiredGender } from '@/lib/hms/registration'
@@ -78,6 +79,8 @@ export default function NewPatientPage() {
     aadharNumber: '',
     occupation: '',
     referredBy: '',
+    disabilityStatus: '',
+    paymentType: '',
     referralCode: '',
     emergencyContactName: '',
     emergencyContactPhone: '',
@@ -155,6 +158,8 @@ export default function NewPatientPage() {
       if (form.aadharNumber) payload.aadharNumber = form.aadharNumber
       if (form.occupation) payload.occupation = form.occupation
       if (form.referredBy) payload.referredBy = form.referredBy
+      if (form.disabilityStatus) payload.disabilityStatus = form.disabilityStatus
+      if (form.paymentType) payload.paymentType = form.paymentType
       if (form.referralCode) payload.referralCode = form.referralCode
       if (form.emergencyContactName) payload.emergencyContactName = form.emergencyContactName
       if (form.emergencyContactPhone) payload.emergencyContactPhone = form.emergencyContactPhone
@@ -436,6 +441,22 @@ export default function NewPatientPage() {
               )}
             </CardContent>
           </Card>
+
+          {lean && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Central Register</CardTitle>
+                <CardDescription>Ask the patient</CardDescription>
+              </CardHeader>
+              <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <CentralRegisterFields
+                  disabilityStatus={form.disabilityStatus}
+                  paymentType={form.paymentType}
+                  onChange={updateField}
+                />
+              </CardContent>
+            </Card>
+          )}
 
           {/* Additional Details */}
           {!lean && melody !== true && abiy !== true && (

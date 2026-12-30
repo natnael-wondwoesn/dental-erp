@@ -1,4 +1,5 @@
 import { canPermanentlyDelete, isMelodyClinicName } from '@/lib/clinic-flags'
+import { centralRegisterAnswers } from '@/lib/hms/central-register'
 import { purgePatient } from '@/lib/services/delete-records'
 import { getStorage, toStorageKey } from '@/lib/storage'
 import { NextRequest, NextResponse } from 'next/server'
@@ -192,6 +193,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       emergencyContactName,
       emergencyContactPhone,
       emergencyContactRelation,
+      disabilityStatus,
+      paymentType,
     } = body
 
     const correction = auditedClinic ? diffPatientCorrection(existingPatient, body) : null
@@ -219,6 +222,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
         emergencyContactName,
         emergencyContactPhone,
         emergencyContactRelation,
+        ...centralRegisterAnswers(disabilityStatus, paymentType),
         // Clear cached AI summary so it regenerates on next view
         aiSummary: Prisma.JsonNull,
         aiSummaryAt: null,

@@ -482,6 +482,10 @@ model Patient {
   occupation     String?
   referredBy     String?
 
+  // Ministry central register codes (see lib/hms/central-register.ts)
+  disabilityStatus String?
+  paymentType      String?
+
   emergencyContactName     String?
   emergencyContactPhone    String?
   emergencyContactRelation String?
