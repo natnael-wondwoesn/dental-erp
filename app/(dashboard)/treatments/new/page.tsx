@@ -23,7 +23,12 @@ import { AbiyExamCardForm, ExamHistoryFields } from '@/components/treatments/abi
 import { EMPTY_ABIY_EXAM_CARD, isAbiyClinic, type AbiyExamCard } from '@/lib/abiy-exam-card'
 import { useClinicMatch } from '@/hooks/use-clinic-match'
 import { EMPTY_DENTAL_HISTORY, type DentalHistory } from '@/lib/dental-history'
-import { isGoldenClinicName, isMegenagnaClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
+import {
+  isGoldenClinicName,
+  isMegenagnaClinicName,
+  isMelodyClinicName,
+  isGoodNewsClinicName,
+} from '@/lib/clinic-flags'
 import { procedureCategoryConfig, formatCurrency } from '@/lib/treatment-utils'
 import { VoiceInput } from '@/components/clinical/voice-input'
 import { HandwritingPad } from '@/components/clinical/handwriting-pad'
@@ -104,7 +109,11 @@ export default function NewTreatmentPage() {
       .then((profile) => {
         const melody = isMelodyClinicName(profile?.name)
         setIsMelodyClinic(melody)
-        setUseExamCard(melody || isAbiyClinic(window.location.hostname, profile?.name || ''))
+        setUseExamCard(
+          melody ||
+            isGoodNewsClinicName(profile?.name) ||
+            isAbiyClinic(window.location.hostname, profile?.name || '')
+        )
         setIsGoldenClinic(isGoldenClinicName(profile?.name))
       })
       .catch(() => setIsGoldenClinic(false))

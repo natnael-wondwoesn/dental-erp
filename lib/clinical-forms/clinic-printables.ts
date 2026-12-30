@@ -1,5 +1,5 @@
 import { resolveClinicName } from '@/lib/branding'
-import { isDrAddisClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
+import { isDrAddisClinicName, isGoodNewsClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
 import { renderDrAddisConsultFormHtml } from './dr-addis-forms'
 import { MELODY_LOGO } from './melody-forms'
 import type { MedicalCertificateClinic } from './medical-certificate'
@@ -30,6 +30,9 @@ export function isClinicPrintableAllowedForClinic(
   if (key.startsWith('dr-addis-')) return isDrAddisClinicName(clinicName)
   // Dr Addis uses its own consult form, not the generic treatment consent.
   if (key === 'consent') return !isDrAddisClinicName(clinicName)
+  // Good News uses the consent form, medical certificate and prescription paper only.
+  if (key === 'laboratory-order' || key === 'cash-sales-attachment')
+    return !isGoodNewsClinicName(clinicName)
   return true
 }
 
@@ -63,12 +66,14 @@ body.berhanu-orthodontic-guidance .paper,body.berhanu-pre-treatment-notice .pape
 `
 
 function consent(clinic: MedicalCertificateClinic) {
+  // Good News asked for the third point (no guarantee of the result) to be left out.
+  const goodNews = isGoodNewsClinicName(clinic.name)
   return `${masthead(clinic)}<div class="title"><span class="am">የታካሚና የሐኪም የሕክምና ስምምነት</span><br><span style="font-size:13px">Patient Treatment Consent</span></div>
   ${line('<span class="am">የታካሚው ሙሉ ስም</span> / Patient full name')}
   ${line('<span class="am">የጥርስ ሕክምና ዓይነት</span> / Proposed dental treatment')}
   <div class="checks" style="justify-content:flex-end"><span class="check am">ተስማምቻለሁ / I agree</span><span class="check am">አልተስማማሁም / I decline</span></div>
-  <ul class="consent-points"><li>ስለሚደረግልኝ የጥርስ ሕክምና፣ ጥቅሙ፣ ሊከሰቱ የሚችሉ አደጋዎችና አማራጮች በሐኪሙ በቂ ማብራሪያ ተሰጥቶኛል።</li><li>ከሕክምናው በፊት፣ በሕክምናው ጊዜ ወይም በኋላ ሊያጋጥሙ ስለሚችሉ ሁኔታዎች ጥያቄዎቼን ለመጠየቅ እድል አግኝቻለሁ።</li><li>ሕክምናው የሚፈለገውን ውጤት ሙሉ በሙሉ እንደሚያረጋግጥ ዋስትና እንደሌለ ተረድቻለሁ።</li><li>በራሴ ፈቃድ እና ያለ ግፊት የተገለጸው ሕክምና እንዲደረግልኝ እስማማለሁ።</li></ul>
-  <div class="box muted" style="margin-top:5mm"><strong>English summary:</strong> The patient confirms that the proposed treatment, benefits, risks and alternatives were explained; questions were answered; no result was guaranteed; and consent is given voluntarily.</div>
+  <ul class="consent-points"><li>ስለሚደረግልኝ የጥርስ ሕክምና፣ ጥቅሙ፣ ሊከሰቱ የሚችሉ አደጋዎችና አማራጮች በሐኪሙ በቂ ማብራሪያ ተሰጥቶኛል።</li><li>ከሕክምናው በፊት፣ በሕክምናው ጊዜ ወይም በኋላ ሊያጋጥሙ ስለሚችሉ ሁኔታዎች ጥያቄዎቼን ለመጠየቅ እድል አግኝቻለሁ።</li>${goodNews ? '' : '<li>ሕክምናው የሚፈለገውን ውጤት ሙሉ በሙሉ እንደሚያረጋግጥ ዋስትና እንደሌለ ተረድቻለሁ።</li>'}<li>በራሴ ፈቃድ እና ያለ ግፊት የተገለጸው ሕክምና እንዲደረግልኝ እስማማለሁ።</li></ul>
+  <div class="box muted" style="margin-top:5mm"><strong>English summary:</strong> The patient confirms that the proposed treatment, benefits, risks and alternatives were explained; questions were answered;${goodNews ? '' : ' no result was guaranteed;'} and consent is given voluntarily.</div>
   <div class="signature-row" style="margin-top:18mm"><div>የታካሚ / የአሳዳጊ ፊርማና ቀን<br>Patient / Guardian signature and date</div><div>የሐኪም ፊርማና ቀን<br>Treating dentist signature and date</div></div>`
 }
 

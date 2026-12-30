@@ -73,6 +73,8 @@ export default function ClinicalFormsPage() {
   const [showDrAddisForms, setShowDrAddisForms] = useState(false)
   // Melody does not use the laboratory order or cash sales attachment.
   const [isMelody, setIsMelody] = useState(false)
+  // Good News uses the consent form, medical certificate and prescription paper only.
+  const [isGoodNews, setIsGoodNews] = useState(false)
   // Good News reception sees only the medical certificate and prescription forms.
   const [onlyCertificateAndPrescription, setOnlyCertificateAndPrescription] = useState(false)
 
@@ -87,6 +89,7 @@ export default function ClinicalFormsPage() {
         setShowMegenagnaForms(/megenagna/i.test(clinicName))
         setShowDrAddisForms(isDrAddisClinicName(clinicName))
         setIsMelody(isMelodyClinicName(clinicName))
+        setIsGoodNews(isGoodNewsClinicName(clinicName))
         return getCurrentUser().then((user) => {
           if (active)
             setOnlyCertificateAndPrescription(
@@ -204,6 +207,11 @@ export default function ClinicalFormsPage() {
           </Card>
         )}
         {formTypes
+          .filter(
+            (item) =>
+              !isGoodNews ||
+              !['Dental laboratory order', 'Cash sales attachment'].includes(item.title)
+          )
           .filter(
             (item) =>
               (!onlyCertificateAndPrescription ||

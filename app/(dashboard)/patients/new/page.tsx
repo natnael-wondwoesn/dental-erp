@@ -262,7 +262,7 @@ export default function NewPatientPage() {
                   required
                 />
               </div>
-              {!slim && (
+              {!slim && !lean && (
                 <div className="space-y-2">
                   <Label htmlFor="dateOfBirth">Date of Birth</Label>
                   <Input
@@ -303,7 +303,7 @@ export default function NewPatientPage() {
                   </SelectContent>
                 </Select>
               </div>
-              {!slim && (
+              {!slim && !lean && (
                 <div className="space-y-2">
                   <Label htmlFor="bloodGroup">Blood Group</Label>
                   <Select

@@ -1,7 +1,7 @@
 'use client'
 
 import { useClinicMatch } from '@/hooks/use-clinic-match'
-import { isMegenagnaClinicName, isMelodyClinicName } from '@/lib/clinic-flags'
+import { isMegenagnaClinicName, isMelodyClinicName, isGoodNewsClinicName } from '@/lib/clinic-flags'
 import { EMPTY_DENTAL_HISTORY, parseDentalHistory, type DentalHistory } from '@/lib/dental-history'
 import { use, useEffect, useState } from 'react'
 import Link from 'next/link'
@@ -60,7 +60,8 @@ export default function EditTreatmentPage({ params }: { params: Promise<{ id: st
             .catch(() => null)
           abiy =
             isAbiyClinic(window.location.hostname, brand?.name || '') ||
-            isMelodyClinicName(brand?.name)
+            isMelodyClinicName(brand?.name) ||
+            isGoodNewsClinicName(brand?.name)
         }
         setUseExamCard(abiy)
         if (abiy) {
