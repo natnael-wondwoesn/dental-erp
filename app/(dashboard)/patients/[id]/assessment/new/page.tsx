@@ -83,7 +83,8 @@ export default function NewGoldenAssessmentPage() {
       })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(body.error || 'Failed to save the examination card')
-      router.push(`/patients/${id}?assessmentSaved=1`)
+      const orthodontic = window.location.search.includes('from=orthodontics')
+      router.push(orthodontic ? `/patients/${id}/braces` : `/patients/${id}?assessmentSaved=1`)
     } catch (e: any) {
       setError(e.message)
       setSaving(false)

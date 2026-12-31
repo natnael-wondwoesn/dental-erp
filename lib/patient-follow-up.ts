@@ -75,7 +75,8 @@ export function toTreatmentRecords(patients: RecordSource[]) {
         name: `${p.firstName} ${p.lastName}`.trim(),
         phone: p.phone,
         sessions: p._count.assessments + p._count.followUps,
-        lastVisit: new Date(last).toISOString(),
+        /** '' when the patient has no record yet. */
+        lastVisit: last ? new Date(last).toISOString() : '',
       }
     })
     .sort((a, b) => b.lastVisit.localeCompare(a.lastVisit))
