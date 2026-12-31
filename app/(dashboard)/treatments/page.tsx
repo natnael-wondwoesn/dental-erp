@@ -57,6 +57,8 @@ import {
   parseToothNumbers,
 } from '@/lib/treatment-utils'
 import { useLanguage } from '@/lib/i18n'
+import { GoldenTreatmentRecords } from '@/components/patients/golden-treatment-records'
+import { useGoldenClinic } from '@/hooks/use-golden-clinic'
 import { ErpModuleOverview } from '@/components/dashboard/erp-overview'
 import { ExportMenu } from '@/components/ui/export-menu'
 
@@ -104,7 +106,7 @@ interface PaginationInfo {
   totalPages: number
 }
 
-export default function TreatmentsPage() {
+function StandardTreatmentsPage() {
   const { t } = useLanguage()
   const router = useRouter()
   const [treatments, setTreatments] = useState<Treatment[]>([])
@@ -529,4 +531,11 @@ export default function TreatmentsPage() {
       </Card>
     </div>
   )
+}
+
+export default function TreatmentsPage() {
+  const isGolden = useGoldenClinic()
+  if (isGolden === null) return <Skeleton className="h-40 w-full" />
+  // Golden keeps one treatment record per patient: the first assessment, then a note per visit.
+  return isGolden ? <GoldenTreatmentRecords /> : <StandardTreatmentsPage />
 }

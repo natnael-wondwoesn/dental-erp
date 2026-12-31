@@ -4,41 +4,23 @@ import {
   nextFollowUpNumber,
   parseFollowUpInput,
   pickRelatedAppointment,
+  toTreatmentRecords,
 } from '@/lib/patient-follow-up'
 
-const png = 'data:image/png;base64,iVBORw0KGgo='
-const ok = { clinicalNotes: ' pain gone ', progressNotes: ' filling done ', signature: png }
-
 describe('parseFollowUpInput', () => {
-  it('trims both boxes and keeps the signature', () => {
-    const r = parseFollowUpInput(ok)
-    expect(r).toEqual({
+  it('takes one trimmed box and no signature', () => {
+    expect(parseFollowUpInput({ visitNotes: ' archwire adjusted ' })).toEqual({
       ok: true,
-      value: {
-        clinicalNotes: 'pain gone',
-        progressNotes: 'filling done',
-        signature: png,
-        appointmentId: null,
-      },
+      value: { visitNotes: 'archwire adjusted', appointmentId: null },
     })
   })
-  it('requires both text boxes', () => {
-    expect(parseFollowUpInput({ ...ok, clinicalNotes: '  ' }).ok).toBe(false)
-    expect(parseFollowUpInput({ ...ok, progressNotes: '' }).ok).toBe(false)
-  })
-  it('requires a drawn PNG signature', () => {
-    expect(parseFollowUpInput({ ...ok, signature: '' }).ok).toBe(false)
-    expect(parseFollowUpInput({ ...ok, signature: 'data:text/html;base64,AAAA' }).ok).toBe(false)
-    expect(parseFollowUpInput({ ...ok, signature: 'javascript:alert(1)' }).ok).toBe(false)
-  })
-  it('rejects oversized text and signatures', () => {
-    expect(parseFollowUpInput({ ...ok, clinicalNotes: 'x'.repeat(10_001) }).ok).toBe(false)
-    expect(
-      parseFollowUpInput({ ...ok, signature: 'data:image/png;base64,' + 'A'.repeat(400_000) }).ok
-    ).toBe(false)
+  it('refuses a blank or oversized box', () => {
+    expect(parseFollowUpInput({ visitNotes: '  ' }).ok).toBe(false)
+    expect(parseFollowUpInput(null).ok).toBe(false)
+    expect(parseFollowUpInput({ visitNotes: 'x'.repeat(10_001) }).ok).toBe(false)
   })
   it('never accepts a date from the client', () => {
-    const r = parseFollowUpInput({ ...ok, createdAt: '2020-01-01', date: '2020-01-01' })
+    const r = parseFollowUpInput({ visitNotes: 'n', createdAt: '2020-01-01' })
     expect(r.ok && Object.keys(r.value)).not.toContain('createdAt')
   })
 })
@@ -77,5 +59,26 @@ describe('pickRelatedAppointment', () => {
   })
   it('returns null when there is none, and ignores future ones', () => {
     expect(pickRelatedAppointment([a('f', '2026-12-20')], '2026-12-08', day)).toBeNull()
+  })
+})
+
+describe('toTreatmentRecords', () => {
+  const p = (id: string, assessment?: string, visit?: string) => ({
+    id,
+    patientId: id.toUpperCase(),
+    firstName: 'A',
+    lastName: id,
+    phone: '0900000000',
+    assessments: assessment ? [{ createdAt: new Date(assessment) }] : [],
+    followUps: visit ? [{ createdAt: new Date(visit) }] : [],
+    _count: { assessments: assessment ? 1 : 0, followUps: visit ? 2 : 0 },
+  })
+  it('counts every session and puts the most recently seen patient first', () => {
+    const rows = toTreatmentRecords([
+      p('old', '2026-11-01T08:00:00Z'),
+      p('back', '2026-10-01T08:00:00Z', '2026-12-20T08:00:00Z'),
+    ])
+    expect(rows.map((r) => r.id)).toEqual(['back', 'old'])
+    expect(rows[0]).toMatchObject({ sessions: 3, lastVisit: '2026-12-20T08:00:00.000Z' })
   })
 })

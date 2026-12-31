@@ -33,7 +33,7 @@ import { XrayImages } from '@/components/xray/xray-images'
 import { usesAbiyWorkflow, usesSimpleAssessment, isMelodyClinicName } from '@/lib/clinic-flags'
 import { useGoldenClinic } from '@/hooks/use-golden-clinic'
 import { GoldenAssessmentsSection } from '@/components/patients/golden-assessments'
-import { FollowUpNotesSection } from '@/components/patients/golden-follow-ups'
+import { VisitHistorySection } from '@/components/patients/golden-visit-history'
 import {
   AssessmentHistoryTable,
   ClinicalAssessmentDialog,
@@ -391,7 +391,7 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
               />
             )}
             {isGolden === true && (
-              <FollowUpNotesSection
+              <VisitHistorySection
                 patientId={patient.id}
                 canAdd={['ADMIN', 'DOCTOR'].includes(currentRole || '')}
               />

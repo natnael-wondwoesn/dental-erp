@@ -1,41 +1,21 @@
 import { nextTreatmentNumber, treatmentNumberPrefix } from '@/lib/patient-assessment'
 
 export const FOLLOW_UP_TEXT_MAX = 10_000
-/** A drawn signature is a small PNG; anything bigger is refused. */
-export const SIGNATURE_MAX_LENGTH = 400_000
-const PNG_DATA_URL = /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/
 
-export type FollowUpInput = {
-  clinicalNotes: string
-  progressNotes: string
-  signature: string
-  appointmentId: string | null
-}
+export type FollowUpInput = { visitNotes: string; appointmentId: string | null }
 
-/** Both text boxes and the doctor's signature are required; the date is never accepted from the client. */
+/** A return visit is one text box. The date is never accepted from the client. */
 export function parseFollowUpInput(
   body: unknown
 ): { ok: true; value: FollowUpInput } | { ok: false; error: string } {
   const raw = (body ?? {}) as Record<string, unknown>
   const clean = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
-  const clinicalNotes = clean(raw.clinicalNotes)
-  const progressNotes = clean(raw.progressNotes)
-  const signature = clean(raw.signature)
-  const appointmentId = clean(raw.appointmentId)
-
-  if (!clinicalNotes) return { ok: false, error: 'Enter the clinical notes / patient updates.' }
-  if (!progressNotes) return { ok: false, error: 'Enter the treatment / progress notes.' }
-  if (clinicalNotes.length > FOLLOW_UP_TEXT_MAX || progressNotes.length > FOLLOW_UP_TEXT_MAX) {
-    return { ok: false, error: `Each box is limited to ${FOLLOW_UP_TEXT_MAX} characters.` }
+  const visitNotes = clean(raw.visitNotes)
+  if (!visitNotes) return { ok: false, error: 'Write the visit notes before saving.' }
+  if (visitNotes.length > FOLLOW_UP_TEXT_MAX) {
+    return { ok: false, error: `Visit notes are limited to ${FOLLOW_UP_TEXT_MAX} characters.` }
   }
-  if (!signature) return { ok: false, error: "The doctor's signature is required." }
-  if (signature.length > SIGNATURE_MAX_LENGTH || !PNG_DATA_URL.test(signature)) {
-    return { ok: false, error: 'The signature must be a drawn image.' }
-  }
-  return {
-    ok: true,
-    value: { clinicalNotes, progressNotes, signature, appointmentId: appointmentId || null },
-  }
+  return { ok: true, value: { visitNotes, appointmentId: clean(raw.appointmentId) || null } }
 }
 
 type AppointmentLike = { id: string; scheduledDate: Date; status: string }
@@ -67,3 +47,36 @@ export function followUpNumberPrefix(date: Date, timeZone?: string): string {
 
 /** Same 4-digit daily sequence as treatment numbers, e.g. FUP202612080001. */
 export const nextFollowUpNumber = nextTreatmentNumber
+
+type Dated = { createdAt: Date }
+type RecordSource = {
+  id: string
+  patientId: string
+  firstName: string
+  lastName: string
+  phone: string
+  /** Newest first; only the first entry is read. */
+  assessments: Dated[]
+  followUps: Dated[]
+  _count: { assessments: number; followUps: number }
+}
+
+/** One row per patient that has a treatment record, most recently seen first. */
+export function toTreatmentRecords(patients: RecordSource[]) {
+  return patients
+    .map((p) => {
+      const last = Math.max(
+        p.assessments[0]?.createdAt.getTime() ?? 0,
+        p.followUps[0]?.createdAt.getTime() ?? 0
+      )
+      return {
+        id: p.id,
+        patientId: p.patientId,
+        name: `${p.firstName} ${p.lastName}`.trim(),
+        phone: p.phone,
+        sessions: p._count.assessments + p._count.followUps,
+        lastVisit: new Date(last).toISOString(),
+      }
+    })
+    .sort((a, b) => b.lastVisit.localeCompare(a.lastVisit))
+}
