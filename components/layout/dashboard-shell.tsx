@@ -65,7 +65,7 @@ export function DashboardShell({
             <div className="no-print">
               <Header user={user} isPlatformControlPlane={isPlatformControlPlane} />
             </div>
-            <main className="min-w-0 flex-1 overflow-auto bg-[#eef4fb] p-3 sm:p-4 lg:p-7">
+            <main className="relative min-w-0 flex-1 overflow-auto bg-[#eef4fb] p-3 sm:p-4 lg:p-7">
               <Breadcrumb className="no-print mb-5" />
               {children}
             </main>

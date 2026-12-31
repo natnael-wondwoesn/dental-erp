@@ -91,6 +91,7 @@ export default function NewTreatmentPage() {
   }))
 
   // D/R Abiy follows its paper Examination Card instead of the generic clinical notes.
+  const compact = useClinicMatch(isGoodNewsClinicName) === true
   const [useExamCard, setUseExamCard] = useState(false)
   const [isGoldenClinic, setIsGoldenClinic] = useState<boolean | null>(null)
   // Melody uses the Abiy Examination Card, with the dental chart after it.
@@ -458,7 +459,15 @@ export default function NewTreatmentPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form
+        onSubmit={handleSubmit}
+        // Good News asked for a short treatment page.
+        className={
+          compact
+            ? 'space-y-3 [&_.p-6]:p-3 [&_button[role=combobox]]:h-8 [&_input]:h-8'
+            : 'space-y-6'
+        }
+      >
         {/* Patient Selection */}
         <Card>
           <CardHeader>
@@ -546,7 +555,7 @@ export default function NewTreatmentPage() {
           <>
             <Card>
               <CardContent className="pt-6">
-                <AbiyExamCardForm value={examCard} onChange={setExamCard} />
+                <AbiyExamCardForm value={examCard} onChange={setExamCard} compact={compact} />
               </CardContent>
             </Card>
             {isMelodyClinic && dentalChart}

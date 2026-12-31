@@ -28,6 +28,7 @@ export default function EditTreatmentPage({ params }: { params: Promise<{ id: st
   const [error, setError] = useState('')
   const [title, setTitle] = useState('Treatment')
   const [examCard, setExamCard] = useState<AbiyExamCard>(EMPTY_ABIY_EXAM_CARD)
+  const compact = useClinicMatch(isGoodNewsClinicName) === true
   const [useExamCard, setUseExamCard] = useState(false)
   const isMegenagna = useClinicMatch(isMegenagnaClinicName) === true
   const [history, setHistory] = useState<DentalHistory>(EMPTY_DENTAL_HISTORY)
@@ -159,11 +160,19 @@ export default function EditTreatmentPage({ params }: { params: Promise<{ id: st
           {error}
         </p>
       )}
-      <form onSubmit={submit} className="space-y-5">
+      <form
+        onSubmit={submit}
+        // Good News asked for a short treatment page.
+        className={
+          compact
+            ? 'space-y-3 [&_.p-6]:p-3 [&_button[role=combobox]]:h-8 [&_input]:h-8'
+            : 'space-y-5'
+        }
+      >
         {useExamCard && (
           <Card>
             <CardContent className="pt-6">
-              <AbiyExamCardForm value={examCard} onChange={setExamCard} />
+              <AbiyExamCardForm value={examCard} onChange={setExamCard} compact={compact} />
             </CardContent>
           </Card>
         )}
