@@ -10,6 +10,9 @@ import { Textarea } from '@/components/ui/textarea'
 import { CARIES_CLASSES, MOBILE_DEGREES, type AbiyExamCard } from '@/lib/abiy-exam-card'
 import type { DentalHistory } from '@/lib/dental-history'
 
+const COMPACT_FIELDS =
+  '[&_input]:h-8 [&_textarea]:h-9 [&_textarea]:min-h-9 [&_section]:space-y-2 [&_section]:p-3'
+
 const toggle = (list: string[], option: string, on: boolean) =>
   on ? [...list, option] : list.filter((o) => o !== option)
 
@@ -151,15 +154,21 @@ export function ExamHistoryFields({
 export function AbiyExamCardForm({
   value,
   onChange,
+  compact,
 }: {
   value: AbiyExamCard
   onChange: (next: AbiyExamCard) => void
+  /** Short layout: more fields per row and one-line text boxes. */
+  compact?: boolean
 }) {
   const set = <K extends keyof AbiyExamCard>(key: K, v: AbiyExamCard[K]) =>
     onChange({ ...value, [key]: v })
 
   return (
-    <div className="space-y-5" data-testid="abiy-exam-card">
+    <div
+      className={compact ? `space-y-3 ${COMPACT_FIELDS}` : 'space-y-5'}
+      data-testid="abiy-exam-card"
+    >
       <div>
         <h3 className="text-lg font-semibold">Examination Card</h3>
         <p className="text-sm text-muted-foreground">
@@ -168,7 +177,11 @@ export function AbiyExamCardForm({
       </div>
 
       <Section title="Patient Information">
-        <div className="grid gap-4 md:grid-cols-2">
+        <div
+          className={
+            compact ? 'grid gap-2 sm:grid-cols-2 lg:grid-cols-4' : 'grid gap-4 md:grid-cols-2'
+          }
+        >
           <Field id="ec-name" label="Patient Name">
             <Input
               id="ec-name"
@@ -271,30 +284,32 @@ export function AbiyExamCardForm({
             />
           </Field>
         </div>
-        <Field id="ec-cc" label="Chief Complaint (c/c)">
-          <Textarea
-            id="ec-cc"
-            rows={2}
-            value={value.chiefComplaint}
-            onChange={(e) => set('chiefComplaint', e.target.value)}
-          />
-        </Field>
-        <Field id="ec-eo" label="Extra Oral Examination (E/OI)">
-          <Textarea
-            id="ec-eo"
-            rows={2}
-            value={value.extraOral}
-            onChange={(e) => set('extraOral', e.target.value)}
-          />
-        </Field>
-        <Field id="ec-io" label="Intra Oral Examination (I/OI)">
-          <Textarea
-            id="ec-io"
-            rows={2}
-            value={value.intraOral}
-            onChange={(e) => set('intraOral', e.target.value)}
-          />
-        </Field>
+        <div className={compact ? 'grid gap-2 md:grid-cols-3' : 'space-y-4'}>
+          <Field id="ec-cc" label="Chief Complaint (c/c)">
+            <Textarea
+              id="ec-cc"
+              rows={2}
+              value={value.chiefComplaint}
+              onChange={(e) => set('chiefComplaint', e.target.value)}
+            />
+          </Field>
+          <Field id="ec-eo" label="Extra Oral Examination (E/OI)">
+            <Textarea
+              id="ec-eo"
+              rows={2}
+              value={value.extraOral}
+              onChange={(e) => set('extraOral', e.target.value)}
+            />
+          </Field>
+          <Field id="ec-io" label="Intra Oral Examination (I/OI)">
+            <Textarea
+              id="ec-io"
+              rows={2}
+              value={value.intraOral}
+              onChange={(e) => set('intraOral', e.target.value)}
+            />
+          </Field>
+        </div>
       </Section>
 
       <ExamHistoryFields value={value} onChange={(history) => onChange({ ...value, ...history })} />
@@ -303,30 +318,32 @@ export function AbiyExamCardForm({
         <Field id="ec-with" label="With">
           <Input id="ec-with" value={value.with} onChange={(e) => set('with', e.target.value)} />
         </Field>
-        <Field id="ec-diagnosis" label="Diagnosis">
-          <Textarea
-            id="ec-diagnosis"
-            rows={2}
-            value={value.diagnosis}
-            onChange={(e) => set('diagnosis', e.target.value)}
-          />
-        </Field>
-        <Field id="ec-plane" label="Treatment Plane">
-          <Textarea
-            id="ec-plane"
-            rows={2}
-            value={value.treatmentPlane}
-            onChange={(e) => set('treatmentPlane', e.target.value)}
-          />
-        </Field>
-        <Field id="ec-done" label="Treatment Done">
-          <Textarea
-            id="ec-done"
-            rows={2}
-            value={value.treatmentDone}
-            onChange={(e) => set('treatmentDone', e.target.value)}
-          />
-        </Field>
+        <div className={compact ? 'grid gap-2 md:grid-cols-3' : 'space-y-4'}>
+          <Field id="ec-diagnosis" label="Diagnosis">
+            <Textarea
+              id="ec-diagnosis"
+              rows={2}
+              value={value.diagnosis}
+              onChange={(e) => set('diagnosis', e.target.value)}
+            />
+          </Field>
+          <Field id="ec-plane" label="Treatment Plane">
+            <Textarea
+              id="ec-plane"
+              rows={2}
+              value={value.treatmentPlane}
+              onChange={(e) => set('treatmentPlane', e.target.value)}
+            />
+          </Field>
+          <Field id="ec-done" label="Treatment Done">
+            <Textarea
+              id="ec-done"
+              rows={2}
+              value={value.treatmentDone}
+              onChange={(e) => set('treatmentDone', e.target.value)}
+            />
+          </Field>
+        </div>
         <div className="grid gap-4 md:grid-cols-[14rem_1fr]">
           <Field id="ec-appt-date" label="Appointed">
             <Input
