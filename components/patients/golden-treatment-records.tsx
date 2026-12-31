@@ -15,17 +15,20 @@ interface TreatmentRecord {
   lastVisit: string
 }
 
-/** Golden's treatment page: one record per patient, most recently seen first. */
-export function GoldenTreatmentRecords() {
+/**
+ * One record per patient, most recently seen first: Golden's treatment page, and with
+ * `orthodontic` its Orthodontics page (examination cards).
+ */
+export function GoldenTreatmentRecords({ orthodontic = false }: { orthodontic?: boolean }) {
   const [query, setQuery] = useState('')
   const [records, setRecords] = useState<TreatmentRecord[] | null>(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      fetch(`/api/patients/treatment-records?search=${encodeURIComponent(query.trim())}`, {
-        cache: 'no-store',
-      })
+      const params = new URLSearchParams({ search: query.trim() })
+      if (orthodontic) params.set('cards', '1')
+      fetch(`/api/patients/treatment-records?${params}`, { cache: 'no-store' })
         .then(async (r) => {
           const body = await r.json()
           if (!r.ok) throw new Error(body.error || 'Failed to load')
@@ -35,15 +38,18 @@ export function GoldenTreatmentRecords() {
         .catch((e) => setError(e.message))
     }, 250)
     return () => clearTimeout(timer)
-  }, [query])
+  }, [query, orthodontic])
 
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-semibold">Treatment Records</h1>
+        <h1 className="text-2xl font-semibold">
+          {orthodontic ? 'Orthodontics' : 'Treatment Records'}
+        </h1>
         <p className="text-sm text-muted-foreground">
-          Open a patient to write today&apos;s visit. A first visit starts with New Assessment on
-          the patient&apos;s page.
+          {orthodontic
+            ? 'Open a patient to fill in a new examination card or view earlier ones. Search to start a first card.'
+            : "Open a patient to write today's visit. A first visit starts with New Assessment on the patient's page."}
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -61,7 +67,9 @@ export function GoldenTreatmentRecords() {
       {error && <p className="text-sm text-red-600">{error}</p>}
       {!records && !error && <Loader2 className="h-5 w-5 animate-spin" />}
       {records?.length === 0 && (
-        <p className="text-sm text-muted-foreground">No treatment records yet.</p>
+        <p className="text-sm text-muted-foreground">
+          {orthodontic ? 'No examination cards yet.' : 'No treatment records yet.'}
+        </p>
       )}
       <ul className="divide-y rounded-xl border bg-white">
         {records?.map((r) => (
@@ -73,10 +81,14 @@ export function GoldenTreatmentRecords() {
               </div>
             </div>
             <div className="text-muted-foreground">
-              {r.sessions} visit(s) · last {new Date(r.lastVisit).toLocaleDateString()}
+              {r.lastVisit
+                ? `${r.sessions} ${orthodontic ? 'card(s)' : 'visit(s)'} · last ${new Date(r.lastVisit).toLocaleDateString()}`
+                : 'No card yet'}
             </div>
             <Button asChild size="sm">
-              <Link href={`/treatments/patient/${r.id}`}>Open record</Link>
+              <Link href={orthodontic ? `/patients/${r.id}/braces` : `/treatments/patient/${r.id}`}>
+                Open record
+              </Link>
             </Button>
           </li>
         ))}

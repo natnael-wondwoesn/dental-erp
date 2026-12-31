@@ -32,9 +32,12 @@ const day = goldenAssessmentDate
 export function GoldenAssessmentsSection({
   patientId,
   canAdd,
+  orthodontic = false,
 }: {
   patientId: string
   canAdd: boolean
+  /** Shown under Orthodontics: card history wording, and a new card returns there. */
+  orthodontic?: boolean
 }) {
   const [rows, setRows] = useState<Row[] | null>(null)
   const [error, setError] = useState('')
@@ -53,16 +56,26 @@ export function GoldenAssessmentsSection({
   return (
     <section className="rounded-[22px] border border-slate-100 bg-white p-5 shadow-[0_8px_30px_rgba(28,55,90,.06)] sm:p-7">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">Assessments</h2>
+        <h2 className="text-lg font-semibold">
+          {orthodontic ? 'Examination Card History' : 'Assessments'}
+        </h2>
         {canAdd && (
           <Button asChild size="sm">
-            <Link href={`/patients/${patientId}/assessment/new`}>New Assessment</Link>
+            <Link
+              href={`/patients/${patientId}/assessment/new${orthodontic ? '?from=orthodontics' : ''}`}
+            >
+              {orthodontic ? 'New Examination Card' : 'New Assessment'}
+            </Link>
           </Button>
         )}
       </div>
       {error && <p className="text-sm text-red-600">{error}</p>}
       {!rows && !error && <Loader2 className="h-4 w-4 animate-spin" />}
-      {rows?.length === 0 && <p className="text-sm text-slate-500">No assessments yet.</p>}
+      {rows?.length === 0 && (
+        <p className="text-sm text-slate-500">
+          {orthodontic ? 'No examination cards yet.' : 'No assessments yet.'}
+        </p>
+      )}
       <ul className="divide-y">
         {rows?.map((r) => (
           <li key={r.id} className="flex items-center justify-between gap-3 py-3 text-sm">

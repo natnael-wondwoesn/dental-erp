@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
+import { GoldenTreatmentRecords } from '@/components/patients/golden-treatment-records'
+import { useGoldenClinic } from '@/hooks/use-golden-clinic'
 import { Eye, Plus, Search, Smile, User } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
@@ -51,7 +53,7 @@ const label = (value: string) =>
   value === 'ALL' ? 'All' : value.charAt(0) + value.slice(1).toLowerCase().replace(/_/g, ' ')
 const day = (value?: string | null) => (value ? new Date(value).toLocaleDateString() : '-')
 
-export default function BracesPage() {
+function StandardBracesPage() {
   const [rows, setRows] = useState<BracesRow[]>([])
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
@@ -270,4 +272,11 @@ export default function BracesPage() {
       </Card>
     </div>
   )
+}
+
+export default function BracesPage() {
+  const isGolden = useGoldenClinic()
+  if (isGolden === null) return <Skeleton className="h-40 w-full" />
+  // Golden records orthodontics on its paper-style examination card, one per visit.
+  return isGolden ? <GoldenTreatmentRecords orthodontic /> : <StandardBracesPage />
 }
