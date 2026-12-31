@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { useTenantAccess } from '@/components/saas/tenant-access'
 import { requiredAge, requiredGender } from '@/lib/hms/registration'
 import { useBtfanaClinic } from '@/hooks/use-btfana-clinic'
+import { useGoldenClinic } from '@/hooks/use-golden-clinic'
 import { useClinicMatch } from '@/hooks/use-clinic-match'
 import {
   isAbiyClinicName,
@@ -46,7 +47,10 @@ export default function NewPatientPage() {
   const [submitting, setSubmitting] = useState(false)
   const isBtfana = useBtfanaClinic()
   // Clinics with the HMS module must record age and sex: the Ministry reports are grouped by both.
-  const ageRequired = useTenantAccess()?.modules.includes('hms' as never) === true
+  const hasHms = useTenantAccess()?.modules.includes('hms' as never) === true
+  // Golden registers name, age, gender, phone and address only, with age and gender required.
+  const golden = useGoldenClinic()
+  const ageRequired = hasHms || golden === true
   // Good News registers without alternate phone, email, region and postal code.
   const goodNews = useClinicMatch(isGoodNewsClinicName)
   const lean = goodNews === true
@@ -55,7 +59,7 @@ export default function NewPatientPage() {
   const melody = useClinicMatch(isMelodyClinicName)
   // Abiy registers name, age, phone and address (with sub-city and woreda) and nothing else.
   const abiy = useClinicMatch(usesAbiyWorkflow)
-  const slim = isBtfana === true || melody === true || abiy === true
+  const slim = isBtfana === true || melody === true || abiy === true || golden === true
   // Abiy first asks which kind of patient this is: each kind has its own run of card numbers.
   const twoKinds = useClinicMatch(isAbiyClinicName)
   const [patientType, setPatientType] = useState<'standard' | 'brace' | null>(null)
@@ -236,7 +240,11 @@ export default function NewPatientPage() {
         </div>
       </div>
 
-      {isBtfana === null || goodNews === null || melody === null || abiy === null ? (
+      {isBtfana === null ||
+      golden === null ||
+      goodNews === null ||
+      melody === null ||
+      abiy === null ? (
         <div className="h-64" />
       ) : (
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -459,7 +467,7 @@ export default function NewPatientPage() {
           )}
 
           {/* Additional Details */}
-          {!lean && melody !== true && abiy !== true && (
+          {!lean && melody !== true && abiy !== true && golden !== true && (
             <Card>
               <CardHeader>
                 <CardTitle>Additional Details</CardTitle>

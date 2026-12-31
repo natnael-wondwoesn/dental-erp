@@ -47,7 +47,8 @@ export default function NewGoldenAssessmentPage() {
           ...c,
           patientId: p.patientId ?? '',
           patientName: `${p.firstName ?? ''} ${p.lastName ?? ''}`.trim(),
-          age: ageOf(p.dateOfBirth),
+          // Patients are often registered with an age and no birth date.
+          age: p.age != null ? String(p.age) : ageOf(p.dateOfBirth),
           sex: p.gender === 'MALE' ? 'M' : p.gender === 'FEMALE' ? 'F' : '',
           address: p.address ?? '',
           tel: p.phone ?? '',

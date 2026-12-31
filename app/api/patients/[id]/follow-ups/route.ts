@@ -15,7 +15,7 @@ const include = {
   },
 }
 
-// GET /api/patients/[id]/follow-ups - follow-up history, newest first
+// GET /api/patients/[id]/follow-ups - visit history, newest first
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { error, hospitalId } = await requireAuthAndRole()
   if (error || !hospitalId) {
@@ -93,9 +93,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
             patientId: id,
             doctorId: doctor.id,
             appointmentId,
-            clinicalNotes: input.clinicalNotes,
-            progressNotes: input.progressNotes,
-            signature: input.signature,
+            // One box per return visit. The two older columns stay empty (no schema change).
+            clinicalNotes: '',
+            progressNotes: input.visitNotes,
+            signature: '',
           },
           include,
         })
