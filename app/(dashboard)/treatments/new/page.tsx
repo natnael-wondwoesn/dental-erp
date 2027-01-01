@@ -112,6 +112,7 @@ export default function NewTreatmentPage() {
         setIsMelodyClinic(melody)
         setUseExamCard(
           melody ||
+            isGoldenClinicName(profile?.name) ||
             isGoodNewsClinicName(profile?.name) ||
             isAbiyClinic(window.location.hostname, profile?.name || '')
         )
@@ -558,7 +559,7 @@ export default function NewTreatmentPage() {
                 <AbiyExamCardForm value={examCard} onChange={setExamCard} compact={compact} />
               </CardContent>
             </Card>
-            {isMelodyClinic && dentalChart}
+            {(isMelodyClinic || isGoldenClinic) && dentalChart}
             {treatmentDetailsCard}
           </>
         ) : isMegenagna === true ? (
@@ -845,7 +846,6 @@ export default function NewTreatmentPage() {
 
         {!useExamCard && (
           <>
-            {isGoldenClinic === true && dentalChart}
             {/* Follow-up */}
             <Card>
               <CardHeader>

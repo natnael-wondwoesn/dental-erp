@@ -8,6 +8,8 @@ import { evaluateApiLicenseGate } from './licensing/api-gate'
 import { randomInt } from 'crypto'
 import {
   isAbiyReception,
+  isBerhanuReception,
+  isBerhanuRestrictedBillingApi,
   isAbiyReceptionApiPath,
   isAbiyAdmin,
   isAbiyAdminApiPath,
@@ -141,10 +143,12 @@ export async function requireAuthAndRole(
     }
   }
 
+  let limitedBilling = false
   if (user.role === 'RECEPTIONIST' || user.role === 'DOCTOR' || user.role === 'ADMIN') {
     // Some clinics limit a role to a few screens, so the other modules' APIs are closed to it too.
     const path = (await headers()).get('x-sunny-smile-request-path') || ''
     if (
+      user.role === 'RECEPTIONIST' ||
       isRestrictedReceptionApiPath(path) ||
       isRestrictedDoctorApiPath(path) ||
       isAbiyReceptionApiPath(path) ||
@@ -154,7 +158,9 @@ export async function requireAuthAndRole(
         where: { id: hospitalId },
         select: { name: true },
       })
+      limitedBilling = isBerhanuReception(user.role, clinic?.name)
       const restricted =
+        (limitedBilling && isBerhanuRestrictedBillingApi(path)) ||
         (isRestrictedReception(user.role, clinic?.name) && isRestrictedReceptionApiPath(path)) ||
         (isRestrictedDoctor(user.role, clinic?.name) && isRestrictedDoctorApiPath(path)) ||
         (isAbiyReception(user.role, clinic?.name) && isAbiyReceptionApiPath(path)) ||
@@ -190,7 +196,7 @@ export async function requireAuthAndRole(
     }
   }
 
-  return { error: null, user, hospitalId, session: { user } }
+  return { error: null, user, hospitalId, session: { user }, limitedBilling }
 }
 
 /**

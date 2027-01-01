@@ -1,3 +1,4 @@
+import { currentBerhanuInvoiceDay } from '@/lib/berhanu-invoices'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAuthAndRole } from '@/lib/api-helpers'
@@ -9,7 +10,7 @@ import { DiscountType, InvoiceStatus } from '@prisma/client'
 
 // GET - Get single invoice with full details
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { error, hospitalId } = await requireAuthAndRole([
+  const { error, hospitalId, limitedBilling } = await requireAuthAndRole([
     'ADMIN',
     'ACCOUNTANT',
     'RECEPTIONIST',
@@ -23,7 +24,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const { id } = await params
 
     const invoice = await prisma.invoice.findUnique({
-      where: { id, hospitalId },
+      where: {
+        id,
+        hospitalId,
+        ...(limitedBilling && { createdAt: currentBerhanuInvoiceDay(true) }),
+      },
       include: {
         patient: {
           select: {
@@ -81,7 +86,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       return NextResponse.json({ error: 'Invoice not found' }, { status: 404 })
     }
 
-    return NextResponse.json(invoice)
+    return NextResponse.json(
+      limitedBilling ? { ...invoice, insuranceClaim: null, todayOnly: true } : invoice
+    )
   } catch (error) {
     console.error('Error fetching invoice:', error)
     return NextResponse.json({ error: 'Failed to fetch invoice' }, { status: 500 })
@@ -111,7 +118,7 @@ const LOCKED_STATUSES: InvoiceStatus[] = ['PAID', 'REFUNDED', 'CANCELLED']
 
 // PUT - Update (edit) an invoice
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { error, hospitalId, session } = await requireAuthAndRole()
+  const { error, hospitalId, limitedBilling, session } = await requireAuthAndRole()
   if (error || !hospitalId) {
     return error || NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
@@ -136,7 +143,11 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     const body = parsed.data
 
     const existingInvoice = await prisma.invoice.findUnique({
-      where: { id, hospitalId },
+      where: {
+        id,
+        hospitalId,
+        ...(limitedBilling && { createdAt: currentBerhanuInvoiceDay(true) }),
+      },
       include: { payments: true },
     })
 
@@ -247,7 +258,11 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
         })
       }
       return tx.invoice.update({
-        where: { id, hospitalId },
+        where: {
+          id,
+          hospitalId,
+          ...(limitedBilling && { createdAt: currentBerhanuInvoiceDay(true) }),
+        },
         data: updateData,
         include: {
           patient: {
@@ -288,7 +303,7 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const { error, hospitalId, session } = await requireAuthAndRole()
+  const { error, hospitalId, limitedBilling, session } = await requireAuthAndRole()
   if (error || !hospitalId) {
     return error || NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
@@ -306,7 +321,11 @@ export async function DELETE(
 
     // Check if invoice exists
     const existingInvoice = await prisma.invoice.findUnique({
-      where: { id, hospitalId },
+      where: {
+        id,
+        hospitalId,
+        ...(limitedBilling && { createdAt: currentBerhanuInvoiceDay(true) }),
+      },
       include: {
         payments: true,
       },
@@ -352,7 +371,11 @@ export async function DELETE(
     if (completedPayments.length > 0) {
       // Cancel instead of delete
       const invoice = await prisma.invoice.update({
-        where: { id, hospitalId },
+        where: {
+          id,
+          hospitalId,
+          ...(limitedBilling && { createdAt: currentBerhanuInvoiceDay(true) }),
+        },
         data: { status: 'CANCELLED' },
       })
       return NextResponse.json({

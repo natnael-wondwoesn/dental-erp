@@ -1,3 +1,4 @@
+import { isBerhanuReception, isBerhanuBillingPage, isBerhanuInvoicePage } from '@/lib/clinic-flags'
 import {
   LayoutDashboard,
   ListOrdered,
@@ -480,6 +481,9 @@ export function getNavigationForRole(
         .filter(
           (item) =>
             (!item.roles || item.roles.includes(role)) &&
+            (!isBerhanuReception(role, clinicName) ||
+              item.href === '/billing' ||
+              !isBerhanuBillingPage(item.href)) &&
             (!item.platformOwnerOnly || isPlatformOwner) &&
             (!item.onlyClinic || item.onlyClinic(clinicName)) &&
             (!restricted || restricted.has(firstSegment(item.href))) &&
@@ -491,10 +495,18 @@ export function getNavigationForRole(
         )
         .map((item) => ({
           ...item,
-          href: role === 'DOCTOR' && item.title === 'Dashboard' ? '/doctor/dashboard' : item.href,
+          href:
+            isBerhanuReception(role, clinicName) && item.href === '/billing'
+              ? '/billing/invoices'
+              : role === 'DOCTOR' && item.title === 'Dashboard'
+                ? '/doctor/dashboard'
+                : item.href,
           subItems: item.subItems?.filter(
             (subItem) =>
               (!subItem.roles || subItem.roles.includes(role)) &&
+              (!isBerhanuReception(role, clinicName) ||
+                !isBerhanuBillingPage(subItem.href) ||
+                isBerhanuInvoicePage(subItem.href)) &&
               (!restricted || restricted.has(firstSegment(subItem.href))) &&
               (!modules || modulesForPath(subItem.href)?.every((key) => modules.includes(key)))
           ),
@@ -542,6 +554,9 @@ export function isPathAllowedForRole(
   path: string,
   clinicName?: string | null
 ): boolean {
+  if (isBerhanuReception(role, clinicName) && isBerhanuBillingPage(path)) {
+    return isBerhanuInvoicePage(path)
+  }
   if (role === 'ADMIN') return !isHiddenSegment(role, clinicName, firstSegment(path))
   if (path === '/settings/password') return true
   const restricted = restrictedSegments(role, clinicName)

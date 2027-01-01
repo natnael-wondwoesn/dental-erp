@@ -12,7 +12,11 @@ const unauthorized = () => NextResponse.json({ error: 'Unauthorized' }, { status
 
 // GET /api/patients/[id]/braces - braces case with its visits (null until first save)
 export async function GET(_request: NextRequest, { params }: Ctx) {
-  const { error, hospitalId } = await requireAuthAndRole(['ADMIN', 'DOCTOR', 'RECEPTIONIST'])
+  const { error, hospitalId, limitedBilling } = await requireAuthAndRole([
+    'ADMIN',
+    'DOCTOR',
+    'RECEPTIONIST',
+  ])
   if (error || !hospitalId) return error || unauthorized()
   const { id } = await params
 
@@ -43,10 +47,12 @@ export async function GET(_request: NextRequest, { params }: Ctx) {
   const byId = new Map(documents.map((d) => [d.id, d]))
 
   // Money stays in the central billing module; this only reads it for the case overview.
-  const invoices = await prisma.invoice.findMany({
-    where: { hospitalId, patientId: id, status: { notIn: ['CANCELLED', 'REFUNDED', 'DRAFT'] } },
-    select: { totalAmount: true, paidAmount: true, balanceAmount: true },
-  })
+  const invoices = limitedBilling
+    ? []
+    : await prisma.invoice.findMany({
+        where: { hospitalId, patientId: id, status: { notIn: ['CANCELLED', 'REFUNDED', 'DRAFT'] } },
+        select: { totalAmount: true, paidAmount: true, balanceAmount: true },
+      })
   const sum = (key: 'totalAmount' | 'paidAmount' | 'balanceAmount') =>
     invoices.reduce((total, inv) => total + Number(inv[key]), 0)
 
@@ -55,7 +61,13 @@ export async function GET(_request: NextRequest, { params }: Ctx) {
       ...bracesCase,
       media: bracesCase.media.map((m) => ({ ...m, document: byId.get(m.documentId) ?? null })),
     },
-    billing: { total: sum('totalAmount'), paid: sum('paidAmount'), balance: sum('balanceAmount') },
+    ...(!limitedBilling && {
+      billing: {
+        total: sum('totalAmount'),
+        paid: sum('paidAmount'),
+        balance: sum('balanceAmount'),
+      },
+    }),
   })
 }
 

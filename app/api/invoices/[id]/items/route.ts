@@ -1,3 +1,4 @@
+import { currentBerhanuInvoiceDay } from '@/lib/berhanu-invoices'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAuthAndRole } from '@/lib/api-helpers'
@@ -8,7 +9,7 @@ const OPEN_STATUSES = ['DRAFT', 'PENDING', 'PARTIALLY_PAID', 'OVERDUE']
 
 // POST - Add new charges to an existing open invoice (adds to the patient's outstanding balance)
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { error, hospitalId, session } = await requireAuthAndRole()
+  const { error, hospitalId, limitedBilling, session } = await requireAuthAndRole()
   if (error || !hospitalId) {
     return error || NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
@@ -41,7 +42,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     const updated = await prisma.$transaction(async (tx) => {
       const invoice = await tx.invoice.findUnique({
-        where: { id, hospitalId },
+        where: {
+          id,
+          hospitalId,
+          ...(limitedBilling && { createdAt: currentBerhanuInvoiceDay(true) }),
+        },
         include: { items: true },
       })
       if (!invoice) return { status: 404 as const, error: 'Invoice not found' }

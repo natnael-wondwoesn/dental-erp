@@ -1,5 +1,6 @@
 'use client'
 
+import { isBerhanuReception } from '@/lib/clinic-flags'
 import { isPathAllowedForRole } from '@/config/nav'
 import { createContext, useContext, useEffect, useState, type CSSProperties } from 'react'
 import { usePathname } from 'next/navigation'
@@ -108,7 +109,7 @@ export function ModularDashboard({ role, clinicName }: { role?: string; clinicNa
     ['patients', '/patients', 'Patients'],
     ['appointments', '/appointments', 'Appointments'],
     ['clinical', '/treatments', 'Clinical care'],
-    ['billing', '/billing', 'Billing'],
+    ['billing', isBerhanuReception(role, clinicName) ? '/billing/invoices' : '/billing', 'Billing'],
     ['lab', '/lab', 'Laboratory'],
     ['finance', '/finance', 'Finance'],
     ['inventory', '/inventory', 'Inventory'],

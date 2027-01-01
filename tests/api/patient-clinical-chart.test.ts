@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import prisma from '@/tests/__mocks__/prisma'
 
 const auth = vi.hoisted(() => ({ requireAuthAndRole: vi.fn() }))
@@ -41,6 +41,8 @@ describe('patient clinical chart API', () => {
     })
   })
 
+  afterEach(() => vi.useRealTimers())
+
   it('returns patient safety context and saved charts', async () => {
     ;(prisma.patient.findFirst as any).mockResolvedValue(patient)
     ;(prisma.formTemplate.findFirst as any).mockResolvedValue({ id: 'template-1' })
@@ -53,6 +55,8 @@ describe('patient clinical chart API', () => {
   })
 
   it('saves immutable approved encounter with generated summary', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-09-23T12:00:00Z'))
     ;(prisma.patient.findFirst as any).mockResolvedValue(patient)
     ;(prisma.staff.findFirst as any).mockResolvedValue({ firstName: 'Selam', lastName: 'Abebe' })
     ;(prisma.formTemplate.findFirst as any).mockResolvedValue({ id: 'template-1' })

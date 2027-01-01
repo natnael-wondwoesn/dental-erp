@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { DashboardShell } from '@/components/layout/dashboard-shell'
 import { isPathAllowedForRole } from '@/config/nav'
-import { isReceptionFormsPath } from '@/lib/clinic-flags'
+import { isBerhanuReception, isReceptionFormsPath } from '@/lib/clinic-flags'
 import { AuthenticatedUser, getCurrentUser } from '@/lib/api-client'
 import {
   TenantAccessProvider,
@@ -34,7 +34,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         !isPathAllowedForRole(user.roles[0] || '', pathname, user.clinicName) &&
         !isReceptionFormsPath(user.roles[0], user.clinicName, pathname)
       ) {
-        router.replace('/dashboard')
+        router.replace(
+          isBerhanuReception(user.roles[0], user.clinicName) && pathname === '/billing'
+            ? '/billing/invoices'
+            : '/dashboard'
+        )
       } else if (!user.saas && user.roles.includes('DOCTOR') && pathname === '/dashboard') {
         router.replace('/doctor/dashboard')
       }
@@ -43,6 +47,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }, [pathname, router])
 
   if (!identity) return null
+
+  if (
+    isBerhanuReception(identity.roles[0], identity.clinicName) &&
+    !identity.isPlatformOwner &&
+    !identity.isPlatformControlPlane &&
+    !isPathAllowedForRole(identity.roles[0] || '', pathname, identity.clinicName) &&
+    !isReceptionFormsPath(identity.roles[0], identity.clinicName, pathname)
+  )
+    return null
 
   return (
     <TenantAccessProvider initial={identity.saas}>

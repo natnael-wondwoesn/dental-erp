@@ -536,6 +536,12 @@ function StandardTreatmentsPage() {
 export default function TreatmentsPage() {
   const isGolden = useGoldenClinic()
   if (isGolden === null) return <Skeleton className="h-40 w-full" />
-  // Golden keeps one treatment record per patient: the first assessment, then a note per visit.
-  return isGolden ? <GoldenTreatmentRecords /> : <StandardTreatmentsPage />
+  return isGolden ? (
+    <div className="space-y-8">
+      <StandardTreatmentsPage />
+      <GoldenTreatmentRecords />
+    </div>
+  ) : (
+    <StandardTreatmentsPage />
+  )
 }

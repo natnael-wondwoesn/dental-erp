@@ -12,7 +12,7 @@ import { requestSaaSAccess, saasEnforcement } from '@/lib/saas/server'
 
 // GET /api/patients/[id] - Get a specific patient with all details
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { error, hospitalId, user } = await requireAuthAndRole()
+  const { error, hospitalId, limitedBilling, user } = await requireAuthAndRole()
 
   if (error || !hospitalId) {
     return error || NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -64,15 +64,16 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
               },
             }
           : false,
-        invoices: can('billing')
-          ? {
-              take: 10,
-              orderBy: { createdAt: 'desc' },
-              include: {
-                payments: true,
-              },
-            }
-          : false,
+        invoices:
+          !limitedBilling && can('billing')
+            ? {
+                take: 10,
+                orderBy: { createdAt: 'desc' },
+                include: {
+                  payments: true,
+                },
+              }
+            : false,
         documents: clinical
           ? {
               where: { isArchived: false },
@@ -82,12 +83,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
           : false,
         dentalChart: clinical,
         _count:
-          can('appointments') || clinical || can('billing')
+          can('appointments') || clinical || (!limitedBilling && can('billing'))
             ? {
                 select: {
                   appointments: can('appointments'),
                   treatments: clinical,
-                  invoices: can('billing'),
+                  invoices: !limitedBilling && can('billing'),
                   documents: clinical,
                 },
               }
@@ -99,17 +100,18 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: 'Patient not found' }, { status: 404 })
     }
 
-    const financialSummary = can('billing')
-      ? await prisma.invoice.aggregate({
-          where: {
-            patientId: id,
-            hospitalId,
-            status: { notIn: ['CANCELLED', 'REFUNDED'] },
-          },
-          _sum: { totalAmount: true, paidAmount: true, balanceAmount: true },
-          _count: true,
-        })
-      : null
+    const financialSummary =
+      !limitedBilling && can('billing')
+        ? await prisma.invoice.aggregate({
+            where: {
+              patientId: id,
+              hospitalId,
+              status: { notIn: ['CANCELLED', 'REFUNDED'] },
+            },
+            _sum: { totalAmount: true, paidAmount: true, balanceAmount: true },
+            _count: true,
+          })
+        : null
 
     const visiblePatient = clinical
       ? patient
