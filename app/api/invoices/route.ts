@@ -1,3 +1,4 @@
+import { currentBerhanuInvoiceDay } from '@/lib/berhanu-invoices'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAuthAndRole } from '@/lib/api-helpers'
@@ -7,7 +8,7 @@ import { defaultPaymentDeadline } from '@/lib/payment-deadlines'
 
 // GET - List invoices with filters
 export async function GET(request: NextRequest) {
-  const { error, hospitalId, session } = await requireAuthAndRole()
+  const { error, hospitalId, session, limitedBilling } = await requireAuthAndRole()
   if (error || !hospitalId) {
     return error || NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
@@ -47,7 +48,9 @@ export async function GET(request: NextRequest) {
       where.patientId = patientId
     }
 
-    if (dateFrom || dateTo) {
+    if (limitedBilling) {
+      where.createdAt = currentBerhanuInvoiceDay(true)
+    } else if (dateFrom || dateTo) {
       where.createdAt = {}
       if (dateFrom) {
         where.createdAt.gte = new Date(dateFrom)
@@ -144,6 +147,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       invoices,
+      ...(limitedBilling && { todayOnly: true }),
       pagination: {
         page,
         limit,

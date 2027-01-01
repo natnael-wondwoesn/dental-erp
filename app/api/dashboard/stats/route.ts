@@ -33,7 +33,7 @@ function toNumber(value: { toString(): string } | number | null | undefined) {
 }
 
 export async function GET() {
-  const { error, hospitalId } = await requireAuthAndRole()
+  const { error, hospitalId, limitedBilling } = await requireAuthAndRole()
   if (error || !hospitalId) {
     return error || NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
@@ -340,6 +340,7 @@ export async function GET() {
     }
 
     return NextResponse.json({
+      billingRestricted: Boolean(limitedBilling),
       overview: {
         totalPatients,
         newPatientsThisMonth,
@@ -350,20 +351,24 @@ export async function GET() {
         pendingAppointments,
         completedAppointmentsToday,
         waitingPatients,
-        thisMonthRevenue,
-        todayRevenue,
-        revenueGrowth: percentGrowth(thisMonthRevenue, previousMonthRevenue),
-        pendingPayments,
-        totalRevenue,
-        monthExpenses,
-        netCashFlow: thisMonthRevenue - monthExpenses,
+        ...(!limitedBilling && {
+          thisMonthRevenue,
+          todayRevenue,
+          revenueGrowth: percentGrowth(thisMonthRevenue, previousMonthRevenue),
+          pendingPayments,
+          totalRevenue,
+          monthExpenses,
+          netCashFlow: thisMonthRevenue - monthExpenses,
+        }),
         activeLabOrders,
       },
       charts: {
-        last7DaysRevenue: Array.from(revenueByDay.entries()).map(([date, revenue]) => ({
-          date,
-          revenue,
-        })),
+        last7DaysRevenue: limitedBilling
+          ? []
+          : Array.from(revenueByDay.entries()).map(([date, revenue]) => ({
+              date,
+              revenue,
+            })),
         appointmentsByStatus: appointmentsByStatusRaw.map((item) => ({
           status: item.status,
           count: item._count._all,

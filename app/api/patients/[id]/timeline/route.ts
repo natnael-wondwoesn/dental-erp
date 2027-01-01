@@ -14,7 +14,7 @@ interface TimelineEvent {
 
 // GET /api/patients/[id]/timeline - Get patient timeline events
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { error, hospitalId } = await requireAuthAndRole()
+  const { error, hospitalId, limitedBilling } = await requireAuthAndRole()
 
   if (error || !hospitalId) {
     return error || NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -110,7 +110,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     }
 
     // Fetch payments
-    if (!typeFilter || typeFilter === 'payment') {
+    if (!limitedBilling && (!typeFilter || typeFilter === 'payment')) {
       const invoices = await prisma.invoice.findMany({
         where: { patientId: id, hospitalId },
         select: {

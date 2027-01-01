@@ -10,7 +10,7 @@ interface SearchResult {
 }
 
 export async function GET(req: NextRequest) {
-  const { error, hospitalId } = await requireAuthAndRole()
+  const { error, hospitalId, limitedBilling } = await requireAuthAndRole()
   if (error || !hospitalId) {
     return error || NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
@@ -71,26 +71,28 @@ export async function GET(req: NextRequest) {
       }),
 
       // Invoices
-      prisma.invoice.findMany({
-        where: {
-          hospitalId,
-          OR: [
-            { invoiceNo: { contains: q } },
-            { patient: { firstName: { contains: q } } },
-            { patient: { lastName: { contains: q } } },
-            { patient: { patientId: { contains: q } } },
-          ],
-        },
-        select: {
-          id: true,
-          invoiceNo: true,
-          totalAmount: true,
-          status: true,
-          patient: { select: { firstName: true, lastName: true } },
-        },
-        take: 5,
-        orderBy: { createdAt: 'desc' },
-      }),
+      limitedBilling
+        ? []
+        : prisma.invoice.findMany({
+            where: {
+              hospitalId,
+              OR: [
+                { invoiceNo: { contains: q } },
+                { patient: { firstName: { contains: q } } },
+                { patient: { lastName: { contains: q } } },
+                { patient: { patientId: { contains: q } } },
+              ],
+            },
+            select: {
+              id: true,
+              invoiceNo: true,
+              totalAmount: true,
+              status: true,
+              patient: { select: { firstName: true, lastName: true } },
+            },
+            take: 5,
+            orderBy: { createdAt: 'desc' },
+          }),
 
       // Staff
       prisma.staff.findMany({

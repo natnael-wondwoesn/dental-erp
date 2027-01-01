@@ -103,6 +103,7 @@ export default function InvoicesPage() {
   // Filters
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
+  const [todayOnly, setTodayOnly] = useState(false)
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
   const [overdueOnly, setOverdueOnly] = useState(false)
@@ -125,6 +126,7 @@ export default function InvoicesPage() {
       if (!response.ok) throw new Error('Failed to fetch invoices')
 
       const data = await response.json()
+      setTodayOnly(data.todayOnly === true)
       setInvoices(data.invoices)
       setPagination(data.pagination)
     } catch (error) {
@@ -180,7 +182,9 @@ export default function InvoicesPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Invoices</h1>
+          <h1 className="text-3xl font-bold tracking-tight">
+            {todayOnly ? 'Today’s Invoices' : 'Invoices'}
+          </h1>
           <p className="text-muted-foreground">Manage patient invoices and billing</p>
         </div>
         <Link href="/billing/invoices/new">
@@ -220,20 +224,24 @@ export default function InvoicesPage() {
                   <SelectItem value="REFUNDED">Refunded</SelectItem>
                 </SelectContent>
               </Select>
-              <Input
-                type="date"
-                value={dateFrom}
-                onChange={(e) => setDateFrom(e.target.value)}
-                className="w-[140px]"
-                placeholder="From Date"
-              />
-              <Input
-                type="date"
-                value={dateTo}
-                onChange={(e) => setDateTo(e.target.value)}
-                className="w-[140px]"
-                placeholder="To Date"
-              />
+              {!todayOnly && (
+                <>
+                  <Input
+                    type="date"
+                    value={dateFrom}
+                    onChange={(e) => setDateFrom(e.target.value)}
+                    className="w-[140px]"
+                    placeholder="From Date"
+                  />
+                  <Input
+                    type="date"
+                    value={dateTo}
+                    onChange={(e) => setDateTo(e.target.value)}
+                    className="w-[140px]"
+                    placeholder="To Date"
+                  />
+                </>
+              )}
               <Button
                 variant={overdueOnly ? 'default' : 'outline'}
                 onClick={() => setOverdueOnly(!overdueOnly)}
@@ -336,10 +344,18 @@ export default function InvoicesPage() {
                         </div>
                       </TableCell>
                       <TableCell className="text-right font-medium">
-                        {formatCurrency(invoice.totalAmount)}
+                        {todayOnly ? (
+                          <span aria-label="Amount hidden">••••</span>
+                        ) : (
+                          formatCurrency(invoice.totalAmount)
+                        )}
                       </TableCell>
                       <TableCell className="text-right text-green-600">
-                        {formatCurrency(invoice.paidAmount)}
+                        {todayOnly ? (
+                          <span aria-label="Amount hidden">••••</span>
+                        ) : (
+                          formatCurrency(invoice.paidAmount)
+                        )}
                       </TableCell>
                       <TableCell className="text-right">
                         <span
@@ -347,7 +363,11 @@ export default function InvoicesPage() {
                             Number(invoice.balanceAmount) > 0 ? 'text-red-600 font-medium' : ''
                           }
                         >
-                          {formatCurrency(invoice.balanceAmount)}
+                          {todayOnly ? (
+                            <span aria-label="Amount hidden">••••</span>
+                          ) : (
+                            formatCurrency(invoice.balanceAmount)
+                          )}
                         </span>
                       </TableCell>
                       <TableCell>

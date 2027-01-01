@@ -8,7 +8,6 @@ vi.mock('@/lib/prisma', () => import('../__mocks__/prisma'))
 
 vi.mock('@/lib/api-helpers', () => ({
   requireAuthAndRole: vi.fn(),
-  getAuthenticatedHospital: vi.fn(),
 }))
 
 vi.mock('@/lib/payment-gateways', () => ({
@@ -20,7 +19,7 @@ vi.mock('@/lib/payment-gateways', () => ({
 import { GET as paymentsGET } from '@/app/api/payments/route'
 import { POST as createOrderPOST } from '@/app/api/payments/create-order/route'
 
-import { requireAuthAndRole, getAuthenticatedHospital } from '@/lib/api-helpers'
+import { requireAuthAndRole } from '@/lib/api-helpers'
 import { getGateway } from '@/lib/payment-gateways'
 import { prisma } from '@/lib/prisma'
 
@@ -35,23 +34,8 @@ function mockAuth(overrides: Record<string, unknown> = {}) {
   vi.mocked(requireAuthAndRole).mockResolvedValue({ ...defaults, ...overrides } as any)
 }
 
-function mockHospitalAuth(overrides: Record<string, unknown> = {}) {
-  const defaults = {
-    error: null,
-    user: { id: 'u1', name: 'Admin', role: 'ADMIN' },
-    hospitalId: 'h1',
-  }
-  vi.mocked(getAuthenticatedHospital).mockResolvedValue({ ...defaults, ...overrides } as any)
-}
-
 function mockAuthError() {
   vi.mocked(requireAuthAndRole).mockResolvedValue({
-    error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }),
-  } as any)
-}
-
-function mockHospitalAuthError() {
-  vi.mocked(getAuthenticatedHospital).mockResolvedValue({
     error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }),
   } as any)
 }
@@ -219,7 +203,7 @@ describe('POST /api/payments/create-order', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('returns 401 when unauthenticated', async () => {
-    mockHospitalAuthError()
+    mockAuthError()
     const res = await createOrderPOST(
       makeReq('/api/payments/create-order', 'POST', { invoiceId: 'inv1' })
     )
@@ -227,7 +211,7 @@ describe('POST /api/payments/create-order', () => {
   })
 
   it('returns 400 when invoiceId is missing', async () => {
-    mockHospitalAuth()
+    mockAuth()
     const res = await createOrderPOST(makeReq('/api/payments/create-order', 'POST', {}))
     const body = await res.json()
 
@@ -236,7 +220,7 @@ describe('POST /api/payments/create-order', () => {
   })
 
   it('returns 404 when invoice not found', async () => {
-    mockHospitalAuth()
+    mockAuth()
     vi.mocked(prisma.invoice.findFirst).mockResolvedValue(null)
 
     const res = await createOrderPOST(
@@ -251,7 +235,7 @@ describe('POST /api/payments/create-order', () => {
   })
 
   it('returns 400 when invoice is fully paid', async () => {
-    mockHospitalAuth()
+    mockAuth()
     vi.mocked(prisma.invoice.findFirst).mockResolvedValue({
       id: 'inv1',
       balanceAmount: 0,
@@ -271,7 +255,7 @@ describe('POST /api/payments/create-order', () => {
   })
 
   it('returns 400 when payment gateway is not configured', async () => {
-    mockHospitalAuth()
+    mockAuth()
     vi.mocked(prisma.invoice.findFirst).mockResolvedValue({
       id: 'inv1',
       invoiceNo: 'INV001',
@@ -294,7 +278,7 @@ describe('POST /api/payments/create-order', () => {
   })
 
   it('creates payment order successfully', async () => {
-    mockHospitalAuth()
+    mockAuth()
     vi.mocked(prisma.invoice.findFirst).mockResolvedValue({
       id: 'inv1',
       invoiceNo: 'INV001',
@@ -336,7 +320,7 @@ describe('POST /api/payments/create-order', () => {
   })
 
   it('caps payment amount to balance', async () => {
-    mockHospitalAuth()
+    mockAuth()
     vi.mocked(prisma.invoice.findFirst).mockResolvedValue({
       id: 'inv1',
       invoiceNo: 'INV001',

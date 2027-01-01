@@ -8,7 +8,6 @@ vi.mock('@/lib/prisma', () => import('../__mocks__/prisma'))
 
 vi.mock('@/lib/api-helpers', () => ({
   requireAuthAndRole: vi.fn(),
-  getAuthenticatedHospital: vi.fn(),
 }))
 
 vi.mock('@/lib/payment-gateways', () => ({
@@ -20,26 +19,11 @@ vi.mock('@/lib/payment-gateways', () => ({
 import { POST as verifyPOST } from '@/app/api/payments/verify/route'
 import { POST as linkPOST } from '@/app/api/payments/link/route'
 import { GET as auditLogsGET } from '@/app/api/settings/audit-logs/route'
-import { getAuthenticatedHospital, requireAuthAndRole } from '@/lib/api-helpers'
+import { requireAuthAndRole } from '@/lib/api-helpers'
 import { getGateway } from '@/lib/payment-gateways'
 import { prisma } from '@/lib/prisma'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
-
-function mockHospitalAuth(overrides: Record<string, unknown> = {}) {
-  const defaults = {
-    error: null,
-    user: { id: 'u1', name: 'Admin', role: 'ADMIN' },
-    hospitalId: 'h1',
-  }
-  vi.mocked(getAuthenticatedHospital).mockResolvedValue({ ...defaults, ...overrides } as any)
-}
-
-function mockHospitalAuthError() {
-  vi.mocked(getAuthenticatedHospital).mockResolvedValue({
-    error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }),
-  } as any)
-}
 
 function mockAuth(overrides: Record<string, unknown> = {}) {
   const defaults = {
@@ -86,20 +70,20 @@ describe('POST /api/payments/verify', () => {
   })
 
   it('returns 401 when unauthenticated', async () => {
-    mockHospitalAuthError()
+    mockAuthError()
     const res = await verifyPOST(makeReq('/api/payments/verify', 'POST', {}))
     expect(res.status).toBe(401)
   })
 
   it('returns 400 when required fields missing', async () => {
-    mockHospitalAuth()
+    mockAuth()
     const res = await verifyPOST(makeReq('/api/payments/verify', 'POST', { invoiceId: 'inv1' }))
     const body = await res.json()
     expect(res.status).toBe(400)
   })
 
   it('returns 404 when invoice not found', async () => {
-    mockHospitalAuth()
+    mockAuth()
     vi.mocked(prisma.invoice.findFirst).mockResolvedValue(null)
 
     const res = await verifyPOST(
@@ -113,7 +97,7 @@ describe('POST /api/payments/verify', () => {
   })
 
   it('returns 400 when gateway not configured', async () => {
-    mockHospitalAuth()
+    mockAuth()
     vi.mocked(prisma.invoice.findFirst).mockResolvedValue({
       id: 'inv1',
       balanceAmount: 5000,
@@ -133,7 +117,7 @@ describe('POST /api/payments/verify', () => {
   })
 
   it('returns 400 when verification fails', async () => {
-    mockHospitalAuth()
+    mockAuth()
     vi.mocked(prisma.invoice.findFirst).mockResolvedValue({
       id: 'inv1',
       balanceAmount: 5000,
@@ -157,7 +141,7 @@ describe('POST /api/payments/verify', () => {
   })
 
   it('verifies payment and creates record', async () => {
-    mockHospitalAuth()
+    mockAuth()
     vi.mocked(prisma.invoice.findFirst).mockResolvedValue({
       id: 'inv1',
       balanceAmount: 5000,
@@ -207,20 +191,20 @@ describe('POST /api/payments/link', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('returns 401 when unauthenticated', async () => {
-    mockHospitalAuthError()
+    mockAuthError()
     const res = await linkPOST(makeReq('/api/payments/link', 'POST', {}))
     expect(res.status).toBe(401)
   })
 
   it('returns 400 when invoiceId missing', async () => {
-    mockHospitalAuth()
+    mockAuth()
     const res = await linkPOST(makeReq('/api/payments/link', 'POST', {}))
     const body = await res.json()
     expect(res.status).toBe(400)
   })
 
   it('returns 404 when invoice not found', async () => {
-    mockHospitalAuth()
+    mockAuth()
     vi.mocked(prisma.invoice.findFirst).mockResolvedValue(null)
 
     const res = await linkPOST(makeReq('/api/payments/link', 'POST', { invoiceId: 'inv-none' }))
@@ -228,7 +212,7 @@ describe('POST /api/payments/link', () => {
   })
 
   it('returns 400 when invoice fully paid', async () => {
-    mockHospitalAuth()
+    mockAuth()
     vi.mocked(prisma.invoice.findFirst).mockResolvedValue({
       id: 'inv1',
       invoiceNo: 'INV001',
@@ -243,7 +227,7 @@ describe('POST /api/payments/link', () => {
   })
 
   it('returns 400 when gateway not enabled', async () => {
-    mockHospitalAuth()
+    mockAuth()
     vi.mocked(prisma.invoice.findFirst).mockResolvedValue({
       id: 'inv1',
       invoiceNo: 'INV001',
@@ -257,7 +241,7 @@ describe('POST /api/payments/link', () => {
   })
 
   it('creates payment link successfully', async () => {
-    mockHospitalAuth()
+    mockAuth()
     vi.mocked(prisma.invoice.findFirst).mockResolvedValue({
       id: 'inv1',
       invoiceNo: 'INV001',

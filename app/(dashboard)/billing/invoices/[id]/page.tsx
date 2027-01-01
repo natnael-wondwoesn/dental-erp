@@ -73,6 +73,7 @@ import {
 import { PaymentCheckout } from '@/components/billing/payment-checkout'
 
 interface Invoice {
+  todayOnly?: boolean
   id: string
   invoiceNo: string
   invoiceDate: string
@@ -388,13 +389,15 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
           )}
           {['PENDING', 'PARTIALLY_PAID', 'OVERDUE'].includes(invoice.status) && (
             <>
-              <PaymentCheckout
-                invoiceId={invoice.id}
-                amount={Number(invoice.balanceAmount)}
-                invoiceNo={invoice.invoiceNo}
-                patientName={`${invoice.patient.firstName} ${invoice.patient.lastName}`}
-                onSuccess={fetchInvoice}
-              />
+              {!invoice.todayOnly && (
+                <PaymentCheckout
+                  invoiceId={invoice.id}
+                  amount={Number(invoice.balanceAmount)}
+                  invoiceNo={invoice.invoiceNo}
+                  patientName={`${invoice.patient.firstName} ${invoice.patient.lastName}`}
+                  onSuccess={fetchInvoice}
+                />
+              )}
               <Button onClick={() => setPaymentDialogOpen(true)}>
                 <CreditCard className="h-4 w-4 mr-2" />
                 Record Payment
@@ -727,23 +730,24 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
               <CardTitle>Actions</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              {['PENDING', 'PARTIALLY_PAID', 'OVERDUE'].includes(invoice.status) && (
-                <Button
-                  variant="outline"
-                  className="w-full justify-start"
-                  onClick={handleSharePaymentLink}
-                  disabled={linkLoading}
-                >
-                  {linkLoading ? (
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  ) : linkCopied ? (
-                    <Check className="h-4 w-4 mr-2 text-green-500" />
-                  ) : (
-                    <Share2 className="h-4 w-4 mr-2" />
-                  )}
-                  {linkCopied ? 'Link Copied!' : 'Share Payment Link'}
-                </Button>
-              )}
+              {!invoice.todayOnly &&
+                ['PENDING', 'PARTIALLY_PAID', 'OVERDUE'].includes(invoice.status) && (
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start"
+                    onClick={handleSharePaymentLink}
+                    disabled={linkLoading}
+                  >
+                    {linkLoading ? (
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    ) : linkCopied ? (
+                      <Check className="h-4 w-4 mr-2 text-green-500" />
+                    ) : (
+                      <Share2 className="h-4 w-4 mr-2" />
+                    )}
+                    {linkCopied ? 'Link Copied!' : 'Share Payment Link'}
+                  </Button>
+                )}
               <Button
                 variant="outline"
                 className="w-full justify-start"

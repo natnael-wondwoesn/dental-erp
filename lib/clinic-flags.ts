@@ -216,3 +216,25 @@ export function canPermanentlyDelete(
 ): boolean {
   return role === 'ADMIN' && isMelodyClinicName(clinicName)
 }
+
+export function isBerhanuReception(role?: string | null, clinicName?: string | null): boolean {
+  return role === 'RECEPTIONIST' && /berhanu\s+belta/i.test(clinicName || '')
+}
+
+export function isBerhanuBillingPage(path: string): boolean {
+  return (
+    /^\/(?:billing|finance|reports|expenses)(?:\/|$)/.test(path) ||
+    /^\/settings\/billing(?:\/|$)/.test(path)
+  )
+}
+
+export function isBerhanuInvoicePage(path: string): boolean {
+  return /^\/billing\/invoices(?:\/[^/]+(?:\/edit)?)?\/?$/.test(path)
+}
+
+export function isBerhanuRestrictedBillingApi(path: string): boolean {
+  if (/^\/api\/billing\/unbilled-treatments\/?$/.test(path)) return false
+  return /^\/api\/(?:billing|payments|payment-plans|insurance[^/]*|reports|finance|expenses|ai|settings\/(?:billing|backup))(?:\/|$)/.test(
+    path
+  )
+}

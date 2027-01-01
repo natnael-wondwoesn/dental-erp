@@ -75,6 +75,31 @@ describe('GET/POST /api/invoices/[id]/payments', () => {
     expect(res.status).toBe(404)
   })
 
+  it('restricts a Berhanu receptionist’s payment lookup to invoices created today', async () => {
+    const { GET } = await import('@/app/api/invoices/[id]/payments/route')
+    mockAuth.requireAuthAndRole.mockResolvedValue({
+      error: null,
+      hospitalId: 'h1',
+      limitedBilling: true,
+    })
+    vi.mocked(prisma.invoice.findUnique).mockResolvedValue(null)
+
+    const request = makeRequest('http://localhost/api/invoices/older/payments')
+    const response = await GET(request, { params: Promise.resolve({ id: 'older' }) })
+
+    expect(response.status).toBe(404)
+    expect(prisma.invoice.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id: 'older',
+          hospitalId: 'h1',
+          createdAt: { gte: expect.any(Date), lt: expect.any(Date) },
+        },
+      })
+    )
+    expect(prisma.payment.findMany).not.toHaveBeenCalled()
+  })
+
   it('POST records a payment and updates invoice', async () => {
     const { POST } = await import('@/app/api/invoices/[id]/payments/route')
 

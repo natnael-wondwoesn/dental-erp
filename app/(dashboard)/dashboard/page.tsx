@@ -18,6 +18,7 @@ import { ErpCommandCenter } from '@/components/dashboard/erp-overview'
 import { useLanguage } from '@/lib/i18n'
 
 type DashboardStats = {
+  billingRestricted?: boolean
   overview: {
     totalPatients: number
     newPatientsThisMonth: number
@@ -28,13 +29,13 @@ type DashboardStats = {
     pendingAppointments: number
     completedAppointmentsToday: number
     waitingPatients: number
-    thisMonthRevenue: number
-    todayRevenue: number
-    revenueGrowth: number
-    pendingPayments: number
-    totalRevenue: number
-    monthExpenses: number
-    netCashFlow: number
+    thisMonthRevenue?: number
+    todayRevenue?: number
+    revenueGrowth?: number
+    pendingPayments?: number
+    totalRevenue?: number
+    monthExpenses?: number
+    netCashFlow?: number
     activeLabOrders: number
   }
   charts: {
@@ -246,20 +247,26 @@ export default function DashboardPage() {
           icon={Users}
           accent="bg-cyan-50 text-cyan-700"
         />
-        <MetricCard
-          label={t('Revenue this month')}
-          value={formatMoney(overview.thisMonthRevenue, currency)}
-          detail={`${formatMoney(overview.todayRevenue, currency)} ${t('collected today')}`}
-          icon={CircleDollarSign}
-          accent="bg-emerald-50 text-emerald-700"
-        />
-        <MetricCard
-          label={t('Outstanding balance')}
-          value={formatMoney(overview.pendingPayments, currency)}
-          detail={`${overview.activeLabOrders} ${t('active lab cases')}`}
-          icon={ReceiptText}
-          accent="bg-amber-50 text-amber-700"
-        />
+        {stats.billingRestricted ? (
+          <p className="text-sm text-slate-500">{t('Billing figures hidden')}</p>
+        ) : (
+          <>
+            <MetricCard
+              label={t('Revenue this month')}
+              value={formatMoney(overview.thisMonthRevenue ?? 0, currency)}
+              detail={`${formatMoney(overview.todayRevenue ?? 0, currency)} ${t('collected today')}`}
+              icon={CircleDollarSign}
+              accent="bg-emerald-50 text-emerald-700"
+            />
+            <MetricCard
+              label={t('Outstanding balance')}
+              value={formatMoney(overview.pendingPayments ?? 0, currency)}
+              detail={`${overview.activeLabOrders} ${t('active lab cases')}`}
+              icon={ReceiptText}
+              accent="bg-amber-50 text-amber-700"
+            />
+          </>
+        )}
       </section>
 
       <section className="grid gap-5 xl:grid-cols-[1.45fr_1fr]">
@@ -332,65 +339,71 @@ export default function DashboardPage() {
           </div>
         </article>
 
-        <article className="rounded-[24px] border border-[#e6edf7] bg-white p-6 shadow-[0_12px_34px_rgba(31,60,102,0.055)] sm:p-7">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0769e7]">
-                {t('Cash position')}
-              </p>
-              <h2 className="mt-2 text-xl font-semibold tracking-[-0.025em]">
-                {t('7-day collections')}
-              </h2>
+        {!stats.billingRestricted && (
+          <article className="rounded-[24px] border border-[#e6edf7] bg-white p-6 shadow-[0_12px_34px_rgba(31,60,102,0.055)] sm:p-7">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0769e7]">
+                  {t('Cash position')}
+                </p>
+                <h2 className="mt-2 text-xl font-semibold tracking-[-0.025em]">
+                  {t('7-day collections')}
+                </h2>
+              </div>
+              <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
+                {currency}
+              </span>
             </div>
-            <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
-              {currency}
-            </span>
-          </div>
-          <div className="mt-5 h-52">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData} margin={{ top: 10, right: 2, left: 2, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="revenueFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#0769e7" stopOpacity={0.28} />
-                    <stop offset="100%" stopColor="#0769e7" stopOpacity={0.01} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid vertical={false} stroke="#e9eff7" strokeDasharray="3 5" />
-                <XAxis
-                  dataKey="label"
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fontSize: 11, fill: '#94a3b8' }}
-                />
-                <Tooltip
-                  formatter={(value) => formatMoney(Number(value), currency)}
-                  contentStyle={{
-                    borderRadius: 14,
-                    borderColor: '#e6edf7',
-                    boxShadow: '0 12px 30px rgba(31,60,102,.12)',
-                  }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="revenue"
-                  stroke="#0769e7"
-                  strokeWidth={3}
-                  fill="url(#revenueFill)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            <div className="rounded-2xl bg-[#f4f8fd] p-4">
-              <p className="text-xs text-slate-500">{t('Net cash flow')}</p>
-              <p className="mt-1 font-semibold">{formatMoney(overview.netCashFlow, currency)}</p>
+            <div className="mt-5 h-52">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={chartData} margin={{ top: 10, right: 2, left: 2, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="revenueFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#0769e7" stopOpacity={0.28} />
+                      <stop offset="100%" stopColor="#0769e7" stopOpacity={0.01} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid vertical={false} stroke="#e9eff7" strokeDasharray="3 5" />
+                  <XAxis
+                    dataKey="label"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: '#94a3b8' }}
+                  />
+                  <Tooltip
+                    formatter={(value) => formatMoney(Number(value), currency)}
+                    contentStyle={{
+                      borderRadius: 14,
+                      borderColor: '#e6edf7',
+                      boxShadow: '0 12px 30px rgba(31,60,102,.12)',
+                    }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="revenue"
+                    stroke="#0769e7"
+                    strokeWidth={3}
+                    fill="url(#revenueFill)"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
             </div>
-            <div className="rounded-2xl bg-[#f4f8fd] p-4">
-              <p className="text-xs text-slate-500">{t('Month expenses')}</p>
-              <p className="mt-1 font-semibold">{formatMoney(overview.monthExpenses, currency)}</p>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <div className="rounded-2xl bg-[#f4f8fd] p-4">
+                <p className="text-xs text-slate-500">{t('Net cash flow')}</p>
+                <p className="mt-1 font-semibold">
+                  {formatMoney(overview.netCashFlow ?? 0, currency)}
+                </p>
+              </div>
+              <div className="rounded-2xl bg-[#f4f8fd] p-4">
+                <p className="text-xs text-slate-500">{t('Month expenses')}</p>
+                <p className="mt-1 font-semibold">
+                  {formatMoney(overview.monthExpenses ?? 0, currency)}
+                </p>
+              </div>
             </div>
-          </div>
-        </article>
+          </article>
+        )}
       </section>
 
       <ErpCommandCenter />

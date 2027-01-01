@@ -1,3 +1,4 @@
+import { currentBerhanuInvoiceDay } from '@/lib/berhanu-invoices'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAuthAndRole } from '@/lib/api-helpers'
@@ -6,7 +7,7 @@ import { PaymentMethod } from '@prisma/client'
 
 // GET - Get payments for an invoice
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { error, hospitalId } = await requireAuthAndRole([
+  const { error, hospitalId, limitedBilling } = await requireAuthAndRole([
     'ADMIN',
     'ACCOUNTANT',
     'RECEPTIONIST',
@@ -21,7 +22,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     // Check if invoice exists
     const invoice = await prisma.invoice.findUnique({
-      where: { id, hospitalId },
+      where: {
+        id,
+        hospitalId,
+        ...(limitedBilling && { createdAt: currentBerhanuInvoiceDay(true) }),
+      },
       select: {
         id: true,
         invoiceNo: true,
@@ -57,7 +62,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
 // POST - Record a payment for an invoice
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { error, hospitalId, session } = await requireAuthAndRole([
+  const { error, hospitalId, limitedBilling, session } = await requireAuthAndRole([
     'ADMIN',
     'ACCOUNTANT',
     'RECEPTIONIST',
@@ -101,7 +106,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     // Check if invoice exists
     const invoice = await prisma.invoice.findUnique({
-      where: { id, hospitalId },
+      where: {
+        id,
+        hospitalId,
+        ...(limitedBilling && { createdAt: currentBerhanuInvoiceDay(true) }),
+      },
     })
 
     if (!invoice) {
@@ -192,7 +201,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       })
 
       const updatedInvoice = await tx.invoice.findUnique({
-        where: { id, hospitalId },
+        where: {
+          id,
+          hospitalId,
+          ...(limitedBilling && { createdAt: currentBerhanuInvoiceDay(true) }),
+        },
         include: {
           patient: {
             select: {

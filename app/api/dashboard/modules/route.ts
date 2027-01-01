@@ -52,7 +52,7 @@ function metric(label: string, value: number, kind: MetricKind = 'number') {
 }
 
 export async function GET() {
-  const { error, hospitalId } = await requireAuthAndRole()
+  const { error, hospitalId, limitedBilling } = await requireAuthAndRole()
   if (error || !hospitalId) {
     return error || NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
@@ -319,14 +319,18 @@ export async function GET() {
         metrics: [
           metric('Patients in clinic', checkedInToday),
           metric('Appointments today', appointmentsToday),
-          metric('Collected this month', collectedThisMonth, 'currency'),
+          ...(!limitedBilling
+            ? [metric('Collected this month', collectedThisMonth, 'currency')]
+            : []),
           metric('Active treatment plans', activeTreatmentPlans),
           metric('Lab cases in progress', activeLabOrders),
         ],
         notes: [
           `${completedToday} appointments completed so far today`,
           `${followUpsDue} treatment follow-ups are due within the next 7 days`,
-          `${formatMoney(outstandingBalance, currency)} still sits in receivables`,
+          ...(!limitedBilling
+            ? [`${formatMoney(outstandingBalance, currency)} still sits in receivables`]
+            : []),
         ],
       },
       modules: {
@@ -334,11 +338,15 @@ export async function GET() {
           metrics: [
             metric('Total patients', totalPatients),
             metric('New this month', newPatientsThisMonth),
-            metric('Patients with balances', outstandingPatientGroups.length),
+            ...(!limitedBilling
+              ? [metric('Patients with balances', outstandingPatientGroups.length)]
+              : []),
           ],
           alerts: [
             `${patientActivePlans} treatment plans are active across the patient base`,
-            `${formatMoney(outstandingBalance, currency)} is tied to open patient balances`,
+            ...(!limitedBilling
+              ? [`${formatMoney(outstandingBalance, currency)} is tied to open patient balances`]
+              : []),
           ],
         },
         appointments: {
@@ -363,17 +371,19 @@ export async function GET() {
             `${patientActivePlans} patient treatment plans still need coordination`,
           ],
         },
-        billing: {
-          metrics: [
-            metric('Collected this month', collectedThisMonth, 'currency'),
-            metric('Open invoices', pendingInvoiceCount),
-            metric('Outstanding balance', outstandingBalance, 'currency'),
-          ],
-          alerts: [
-            `${activePaymentPlans} active payment plans require monitoring`,
-            `${openInsuranceClaims} insurance claims remain open in the revenue cycle`,
-          ],
-        },
+        billing: limitedBilling
+          ? { metrics: [], alerts: [] }
+          : {
+              metrics: [
+                metric('Collected this month', collectedThisMonth, 'currency'),
+                metric('Open invoices', pendingInvoiceCount),
+                metric('Outstanding balance', outstandingBalance, 'currency'),
+              ],
+              alerts: [
+                `${activePaymentPlans} active payment plans require monitoring`,
+                `${openInsuranceClaims} insurance claims remain open in the revenue cycle`,
+              ],
+            },
         lab: {
           metrics: [
             metric('Active lab cases', activeLabOrders),
@@ -387,7 +397,7 @@ export async function GET() {
         },
         reports: {
           metrics: [
-            metric('Revenue growth', revenueGrowth, 'percentage'),
+            ...(!limitedBilling ? [metric('Revenue growth', revenueGrowth, 'percentage')] : []),
             metric('No-show rate', noShowRate, 'percentage'),
             metric('Low-stock items', lowStockItems),
           ],
@@ -396,17 +406,19 @@ export async function GET() {
             `${activeLabOrders} active lab cases are contributing to operational workload`,
           ],
         },
-        finance: {
-          metrics: [
-            metric('Revenue this month', currentMonthRevenue, 'currency'),
-            metric('Expenses this month', monthExpenses, 'currency'),
-            metric('Net cash flow', netCashFlow, 'currency'),
-          ],
-          alerts: [
-            `${formatMoney(avgInvoiceValue, currency)} is the average invoice value this month`,
-            `${formatMoney(outstandingBalance, currency)} remains outstanding in receivables`,
-          ],
-        },
+        finance: limitedBilling
+          ? { metrics: [], alerts: [] }
+          : {
+              metrics: [
+                metric('Revenue this month', currentMonthRevenue, 'currency'),
+                metric('Expenses this month', monthExpenses, 'currency'),
+                metric('Net cash flow', netCashFlow, 'currency'),
+              ],
+              alerts: [
+                `${formatMoney(avgInvoiceValue, currency)} is the average invoice value this month`,
+                `${formatMoney(outstandingBalance, currency)} remains outstanding in receivables`,
+              ],
+            },
       },
     })
   } catch (caught) {
