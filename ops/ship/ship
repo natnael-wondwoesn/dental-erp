@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# Update chosen clinics from GitHub's main branch, without GitHub Actions. Runs as root on VPS 1.
+#
+#   ship <clinic ...|all> [--ref <commit|tag>] [--allow-older]
+#   ship abiy                     newest main, Abiy only
+#   ship control abiy             control site first, then Abiy
+#   ship check <branch>           test and build a branch; nothing is sent or changed
+#   ship rollback <clinic>        put the previous version back (the database is not changed)
+#   ship status                   version on every site
+#
+# VPS 2 tests and builds (ship-build); /opt/deploy/deploy.sh then backs up, switches, checks health
+# and restores the old version by itself on failure.
+set -euo pipefail
+BUILDER=${SHIP_BUILDER:-root@10.77.0.2} KEY=/root/.ssh/ship-build STORE=127.0.0.1:5000
+DEPLOY=${SHIP_DEPLOY_DIR:-/opt/deploy} STATE=/var/lib/ship
+die() { echo "error: $*" >&2; exit 1; }
+
+# Everyday names for the two sites whose server name differs.
+site_for() { case $1 in abiy) echo lemlem ;; berhanu) echo berhanu-dental ;; *) echo "$1" ;; esac; }
+sites() { jq -r '.sites[].client' "$DEPLOY/fleet.json"; }
+known() { [[ " $(sites | tr "\n" " ")" == *" $1 "* ]]; }
+running() { # image a site runs now
+  if [[ -f $DEPLOY/clients/$1.conf ]]; then
+    (. "$DEPLOY/clients/$1.conf"; sed -n 's/^ *image: //p' "$DIR/.deploy-image.yml" | head -1)
+  else sed -n 's/^APP_IMAGE=//p' "/opt/clients/$1/.env" | head -1; fi
+}
+log_of() { if [[ -f $DEPLOY/clients/$1.conf ]]; then (. "$DEPLOY/clients/$1.conf"; echo "$DIR/deployments.log"); else echo "/opt/clients/$1/deployments.log"; fi; }
+builder() { # words...; the licence key ring goes over stdin, the image comes back to our store
+  docker exec dental-saas-api-1 /app/.venv/bin/python -c \
+    'import json; from app.licensing.trust_anchors import ISSUER_PUBLIC_KEYS as k; print(json.dumps(dict(k)))' |
+    ssh -i "$KEY" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 \
+      -o ExitOnForwardFailure=yes -R 127.0.0.1:5000:127.0.0.1:5000 "$BUILDER" "$*"
+}
+record() { "$DEPLOY/record.sh" "$@" || true; }
+roll() { # site, tag, app image, backend image or empty
+  local site=$1 tag=$2 image=$3 backend=$4 out status=0 previous
+  out=$(mktemp)
+  if [[ -n $backend ]]; then "$DEPLOY/deploy-backend.sh" "$site" "$backend" 2>&1 | tee "$out" || status=1; fi
+  if [[ $status == 0 ]]; then "$DEPLOY/deploy.sh" "$site" "$image" 2>&1 | tee -a "$out" || status=1; fi
+  previous=$(sed -n 's/.*previous: \([^,)]*\).*/\1/p' "$out" | tail -1); rm -f "$out"
+  if [[ $status == 0 ]]; then record "$site" "$tag" SUCCEEDED "$previous" "Shipped from VPS 1"
+  else record "$site" "$tag" ROLLED_BACK "$previous" "Update failed; the previous version was restored."; fi
+  return $status
+}
+
+[[ $# -gt 0 ]] || { sed -n '2,13s/^# \{0,1\}//p' "$0"; exit 2; }
+case $1 in
+  status) for s in $(sites); do printf '%-16s %s\n' "$s" "$(running "$s" | sed 's/.*://')"; done; exit ;;
+  check) [[ $# == 2 ]] || die "say: ship check <branch>"; builder "$2" app+backend check-only; exit ;;
+esac
+
+install -d -m 700 "$STATE"
+exec 9>"$STATE/lock"; flock -n 9 || die "another update is running; try again when it finishes"
+
+if [[ $1 == rollback ]]; then
+  [[ $# == 2 ]] || die "say: ship rollback <clinic>"
+  site=$(site_for "$2"); known "$site" || die "unknown clinic $2"
+  now=$(running "$site")
+  previous=$(awk -v now="$now" '$2=="ok" && $6==now && $4!=now {p=$4} END {print p}' "$(log_of "$site")")
+  [[ -n $previous ]] || die "no earlier version is recorded for $2"
+  echo "$2: $now -> $previous"
+  roll "$site" "${previous##*:}" "$previous" ""; exit
+fi
+
+ref=main older=0 chosen=()
+while [[ $# -gt 0 ]]; do
+  case $1 in
+    --ref) ref=${2:?}; shift ;;
+    --allow-older) older=1 ;;
+    all) mapfile -t chosen < <(sites) ;;
+    -*) die "unknown option $1" ;;
+    *) site=$(site_for "$1"); known "$site" || die "unknown clinic $1"; chosen+=("$site") ;;
+  esac
+  shift
+done
+[[ ${#chosen[@]} -gt 0 ]] || die "name at least one clinic"
+
+# Control goes first: clinics call its API, so it must never be older than they are.
+what=app; control=0
+for s in "${chosen[@]}"; do [[ $s != control ]] || { control=1; what=app+backend; }; done
+args=()
+for s in "${chosen[@]}"; do args+=("$(running "$s" | sed 's/.*://')"); done
+[[ $control == 1 ]] || args+=("control=$(running control | sed 's/.*://')")
+[[ $older == 1 ]] && args=()
+
+out=$(mktemp); trap 'rm -f "$out"' EXIT
+builder "$ref" "$what" push "${args[@]}" 2>&1 | tee "$out"
+sha=$(sed -n 's/^SHA \([a-f0-9]\{40\}\)$/\1/p' "$out" | tail -1)
+[[ -n $sha ]] || die "no image was built; no clinic was touched"
+
+ordered=(); [[ $control == 1 ]] && ordered=(control)
+for s in $(sites); do [[ $s != control && " ${chosen[*]} " == *" $s "* ]] && ordered+=("$s"); done
+for s in "${ordered[@]}"; do
+  echo "== $s"
+  roll "$s" "$sha" "$STORE/dental-erp:$sha" "$([[ $s == control ]] && echo "$STORE/dental-erp-backend:$sha" || true)" ||
+    die "stopped at $s, which kept its old version; later sites were not touched"
+done
+# Old copies of our own images only. Docker refuses to remove one that is in use.
+for image in dental-erp dental-erp-backend; do
+  docker images "$STORE/$image" --format '{{.Repository}}:{{.Tag}}' | tail -n +6 | xargs -r docker rmi >/dev/null 2>&1 || true
+done
+# The store only speeds up transfers, so it can be emptied: sites run from images already on this server.
+if [[ $(docker exec ship-store du -sm /var/lib/registry | awk '{print $1}') -gt 10000 ]]; then
+  docker exec ship-store rm -rf /var/lib/registry/docker && docker restart ship-store >/dev/null
+fi
+echo "done in $((SECONDS / 60))m$((SECONDS % 60))s: ${sha:0:7} on ${ordered[*]}"

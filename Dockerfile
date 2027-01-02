@@ -8,14 +8,16 @@ RUN apt-get update \
 WORKDIR /app
 COPY package.json package-lock.json* .npmrc ./
 COPY prisma ./prisma/
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm npm ci
 RUN npx prisma generate
 
 # Stage 2: Build the application
 FROM deps AS builder
 WORKDIR /app
 COPY . .
-RUN npm run build
+# The compiler cache only makes repeat builds faster; it never ends up in the image.
+ARG TYPES_CHECKED_SEPARATELY=0
+RUN --mount=type=cache,target=/app/.next/cache TYPES_CHECKED_SEPARATELY=$TYPES_CHECKED_SEPARATELY npm run build
 
 # Stage 3: Production runner
 FROM base AS runner
