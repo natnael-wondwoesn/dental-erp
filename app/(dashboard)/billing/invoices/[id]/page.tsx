@@ -73,7 +73,7 @@ import {
 import { PaymentCheckout } from '@/components/billing/payment-checkout'
 
 interface Invoice {
-  todayOnly?: boolean
+  limitedBilling?: boolean
   id: string
   invoiceNo: string
   invoiceDate: string
@@ -389,7 +389,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
           )}
           {['PENDING', 'PARTIALLY_PAID', 'OVERDUE'].includes(invoice.status) && (
             <>
-              {!invoice.todayOnly && (
+              {!invoice.limitedBilling && (
                 <PaymentCheckout
                   invoiceId={invoice.id}
                   amount={Number(invoice.balanceAmount)}
@@ -730,7 +730,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
               <CardTitle>Actions</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              {!invoice.todayOnly &&
+              {!invoice.limitedBilling &&
                 ['PENDING', 'PARTIALLY_PAID', 'OVERDUE'].includes(invoice.status) && (
                   <Button
                     variant="outline"

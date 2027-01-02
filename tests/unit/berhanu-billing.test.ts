@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { currentBerhanuInvoiceDay } from '@/lib/berhanu-invoices'
 import { isBerhanuReception, isBerhanuRestrictedBillingApi } from '@/lib/clinic-flags'
 import { isPathAllowedForRole } from '@/config/nav'
 
@@ -16,19 +15,14 @@ describe('Berhanu reception billing', () => {
 
     expect(allowed('/billing/invoices/new')).toBe(true)
     expect(allowed('/billing/invoices/invoice-id/edit')).toBe(true)
+    expect(allowed('/billing')).toBe(false)
+    expect(allowed('/expenses')).toBe(false)
     expect(allowed('/billing/reports')).toBe(false)
     expect(allowed('/billing/payments')).toBe(false)
     expect(isBerhanuRestrictedBillingApi('/api/billing/patient-outstanding')).toBe(true)
+    for (const path of ['/api/reports', '/api/finance', '/api/expenses', '/api/payments'])
+      expect(isBerhanuRestrictedBillingApi(path)).toBe(true)
+    expect(isBerhanuRestrictedBillingApi('/api/invoices')).toBe(false)
     expect(isBerhanuRestrictedBillingApi('/api/billing/unbilled-treatments')).toBe(false)
-  })
-
-  it('switches the invoice window at midnight in Addis Ababa', () => {
-    const before = currentBerhanuInvoiceDay(true, new Date('2027-01-01T20:59:59Z'))
-    const after = currentBerhanuInvoiceDay(true, new Date('2027-01-01T21:00:00Z'))
-
-    expect(before?.lt).toEqual(new Date('2027-01-01T21:00:00Z'))
-    expect(after?.gte).toEqual(before?.lt)
-    expect(after?.lt).toEqual(new Date('2027-01-02T21:00:00Z'))
-    expect(currentBerhanuInvoiceDay(false)).toBeUndefined()
   })
 })
