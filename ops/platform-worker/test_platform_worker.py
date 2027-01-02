@@ -73,6 +73,26 @@ class PlatformWorkerSecurityTests(unittest.TestCase):
         self.assertNotIn('version', payload)
         self.assertEqual(payload['status'], 'SUCCEEDED')
 
+    def test_lost_report_is_retried_without_changing_the_outcome(self):
+        job = (200, {'id': 'job-1'})
+        with patch.object(worker, 'request', side_effect=[job, worker.ControlPlaneError(502, ''), TimeoutError(), (200, None)]) as request, \
+                patch.object(worker, 'validate_job', side_effect=lambda raw: raw), \
+                patch.object(worker, 'execute', return_value={}), patch.object(worker.time, 'sleep'):
+            self.assertTrue(worker.tick('fast'))
+        self.assertIn('lane=fast', request.call_args_list[0].args[0])
+        self.assertEqual([c.kwargs['payload']['status'] for c in request.call_args_list[1:]], ['SUCCEEDED'] * 3)
+
+    def test_report_saved_but_answer_lost_counts_as_delivered(self):
+        with patch.object(worker, 'request', side_effect=[TimeoutError(), worker.ControlPlaneError(404, '')]), \
+                patch.object(worker.time, 'sleep'):
+            worker.deliver('job-1', 'SUCCEEDED', result={})
+
+    def test_rejected_report_is_not_retried(self):
+        with patch.object(worker, 'request', side_effect=worker.ControlPlaneError(404, '')) as request:
+            with self.assertRaises(worker.ControlPlaneError):
+                worker.deliver('job-1', 'SUCCEEDED', result={})
+        self.assertEqual(request.call_count, 1)
+
     def test_failure_report_preserves_error_without_null_version(self):
         with patch.object(worker, 'request') as request:
             worker.report('job-1', 'FAILED', error='Health check failed')

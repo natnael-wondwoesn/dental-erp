@@ -15,6 +15,8 @@ install -d -m 0755 "$TARGET_DIR" "$TARGET_DIR/templates" "$TARGET_DIR/templates/
 install -d -m 0700 /etc/sunny-smile /opt/clients /opt/backups/clients
 install -d -m 0755 /opt/kora/sites
 install -m 0755 "$SOURCE_DIR/platform_worker.py" "$TARGET_DIR/platform_worker.py"
+install -m 0644 "$SOURCE_DIR/owner_operations.py" "$SOURCE_DIR/landing_sites.py" "$SOURCE_DIR/clinic_users.py" \
+  "$SOURCE_DIR/dental_users.cjs" "$SOURCE_DIR/dental_demo_data.cjs" "$TARGET_DIR/"
 install -m 0644 "$SOURCE_DIR/templates/dental-erp.compose.yml" "$TARGET_DIR/templates/dental-erp.compose.yml"
 install -m 0644 "$SOURCE_DIR/templates/clinic-cms.compose.yml" "$TARGET_DIR/templates/clinic-cms.compose.yml"
 install -m 0644 "$SOURCE_DIR/templates/postgres-init/00-roles.sql" "$TARGET_DIR/templates/postgres-init/00-roles.sql"
@@ -27,5 +29,6 @@ if [ ! -f "$ENV_FILE" ]; then
 fi
 chmod 0600 "$ENV_FILE"
 systemctl daemon-reload
-systemctl enable --now product-platform-worker.service
+systemctl enable product-platform-worker.service
+systemctl restart product-platform-worker.service
 systemctl --no-pager --full status product-platform-worker.service

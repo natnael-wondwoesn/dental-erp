@@ -9,12 +9,18 @@ const mock = vi.hoisted(() => ({
   count: vi.fn(),
   create: vi.fn(),
   find: vi.fn(),
+  expire: vi.fn(),
 }))
 vi.mock('@/lib/platform-control', () => ({ requirePlatformOwner: mock.owner }))
 vi.mock('@/lib/prisma', () => ({
   prisma: {
     platformInstallation: { findUnique: mock.installation },
-    platformOperation: { count: mock.count, create: mock.create, findFirst: mock.find },
+    platformOperation: {
+      count: mock.count,
+      create: mock.create,
+      findFirst: mock.find,
+      updateMany: mock.expire,
+    },
   },
 }))
 import { GET, POST } from '@/app/api/platform/installations/[id]/operations/route'

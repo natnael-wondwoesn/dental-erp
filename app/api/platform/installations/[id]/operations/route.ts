@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs'
 import { randomBytes, publicEncrypt, constants } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { requirePlatformOwner } from '@/lib/platform-control'
+import { expireStaleJobs } from '@/lib/platform-jobs'
 import { prisma } from '@/lib/prisma'
 import { ownerOperationSchema, productUserRoles } from '@/lib/platform-owner-operations'
 
@@ -80,6 +81,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       { status: 400 }
     )
   // Avoid queueing over an in-progress provisioning or maintenance operation.
+  await expireStaleJobs()
   const pending = await prisma.platformOperation.count({
     where: { installationId: id, status: { in: ['PENDING', 'RUNNING'] } },
   })

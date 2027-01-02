@@ -94,9 +94,9 @@ export function InstallationControls({
       const queued = await response.json()
       if (!response.ok) throw new Error(queued.error || 'Unable to queue operation')
       let operation: Operation = queued
-      for (let attempt = 0; attempt < 120; attempt++) {
+      for (let attempt = 0; attempt < 300; attempt++) {
         if (operation.status === 'SUCCEEDED' || operation.status === 'FAILED') break
-        await new Promise((resolve) => setTimeout(resolve, 1000))
+        await new Promise((resolve) => setTimeout(resolve, 400))
         const poll = await fetch(`${endpoint}?operationId=${encodeURIComponent(queued.id)}`, {
           cache: 'no-store',
         })
