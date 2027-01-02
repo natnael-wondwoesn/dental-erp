@@ -24,7 +24,8 @@ const nextConfig = {
   reactStrictMode: true,
   // Ignore TypeScript errors in test files during build
   typescript: {
-    ignoreBuildErrors: false,
+    // `ship` runs the same type check beside the build, so it does not need it twice.
+    ignoreBuildErrors: process.env.TYPES_CHECKED_SEPARATELY === '1',
   },
   // Logging
   logging: {

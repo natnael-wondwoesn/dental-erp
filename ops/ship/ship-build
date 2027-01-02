@@ -1,0 +1,141 @@
+#!/usr/bin/env bash
+# Builder side of `ship` (runs on VPS 2). Tests and builds one commit from GitHub's main branch.
+#
+#   ship-build <commit|branch|tag> <app|app+backend> [push|check-only] [running version ...]
+#
+# The public licence key ring arrives on stdin as JSON. Images go to the private store on VPS 1,
+# reached at 127.0.0.1:5000 through the SSH connection that started this. `check-only` tests and
+# builds but sends nothing. Running versions guard against moving a clinic backwards, or ahead of a
+# control backend it depends on (`control=<version>`). The last line printed is `SHA <commit>`.
+set -euo pipefail
+ROOT=${SHIP_ROOT:-/opt/ship} REPO=${SHIP_REPO:-https://github.com/natnael-wondwoesn/dental-erp.git} STORE=127.0.0.1:5000
+# Also the SSH forced command: then the request is in SSH_ORIGINAL_COMMAND and is only split into words.
+[[ $# -gt 0 ]] || read -r -a words <<<"${SSH_ORIGINAL_COMMAND:-}"
+[[ $# -gt 0 ]] || set -- "${words[@]}"
+ref=${1:-} what=${2:-} mode=${3:-push}
+shift $(($# < 3 ? $# : 3))
+[[ $ref =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$ && $ref != *..* ]] || { echo "bad commit or branch" >&2; exit 2; }
+[[ $what == app || $what == app+backend ]] || { echo "say app or app+backend" >&2; exit 2; }
+[[ $mode == push || $mode == check-only ]] || { echo "bad mode" >&2; exit 2; }
+keys=$(head -c 20000)
+
+mkdir -p "$ROOT"
+exec 9>"$ROOT/lock"
+flock -n 9 || { echo "waiting for another build to finish"; flock 9; }
+start=$SECONDS
+say() { printf '[%3ds] %s\n' $((SECONDS - start)) "$*"; }
+
+[[ -d $ROOT/repo.git ]] || git clone -q --bare "$REPO" "$ROOT/repo.git"
+git() { command git --git-dir="$ROOT/repo.git" "$@"; }
+git fetch -q --prune --tags --force origin '+refs/heads/*:refs/heads/*'
+sha=$(git rev-parse -q --verify "$ref^{commit}") || { echo "$ref is not on GitHub" >&2; exit 2; }
+[[ $mode == check-only ]] || git merge-base --is-ancestor "$sha" main || { echo "$ref is not merged to main" >&2; exit 2; }
+for version in "$@"; do
+  name=${version#control=}
+  [[ $name =~ ^[A-Za-z0-9._-]{1,80}$ ]] || { echo "bad version" >&2; exit 2; }
+  current=$(git rev-parse -q --verify "$name^{commit}" || git rev-parse -q --verify "v$name^{commit}") ||
+    { echo "cannot tell which commit $name is; use --allow-older to go ahead anyway" >&2; exit 2; }
+  if [[ $version == control=* ]]; then
+    git diff --quiet "$current" "$sha" -- backend ||
+      { echo "this version changes the control backend too: ship control first, or together" >&2; exit 2; }
+  else
+    git merge-base --is-ancestor "$current" "$sha" ||
+      { echo "a chosen clinic already runs something newer ($name); use --allow-older to go back" >&2; exit 2; }
+  fi
+done
+say "$(git log -1 --format='%h %s' "$sha")"
+
+push() {
+  [[ $mode == push ]] || return 0
+  docker push -q "$STORE/dental-erp:$sha" >/dev/null
+  [[ $what == app ]] || docker push -q "$STORE/dental-erp-backend:$sha" >/dev/null
+  say "image sent to VPS 1"
+}
+# A merged branch usually holds exactly the files that were already tested, so reuse that build.
+mark=$ROOT/passed/$(git rev-parse "$sha^{tree}")-$(printf %s "$keys" | sha256sum | cut -c1-12)-$what
+mkdir -p "$ROOT/passed"
+if [[ -s $mark ]]; then
+  built=$(<"$mark") reuse=1
+  for image in dental-erp $([[ $what == app ]] || echo dental-erp-backend); do
+    docker tag "$STORE/$image:$built" "$STORE/$image:$sha" 2>/dev/null || reuse=0
+  done
+  if [[ $reuse == 1 ]]; then
+    say "same files already passed every check; using that build"
+    push; echo "SHA $sha"; exit
+  fi
+fi
+
+src=$(mktemp -d "$ROOT/src.XXXXXX") logs=$(mktemp -d "$ROOT/log.XXXXXX") run=ship-$$
+cleanup() {
+  docker ps -aq --filter "label=ship=$run" | xargs -r docker rm -f >/dev/null 2>&1 || true
+  docker network rm "$run" >/dev/null 2>&1 || true
+  rm -rf "$src" "$logs"
+}
+trap cleanup EXIT
+git archive "$sha" | tar -x -C "$src"
+cd "$src"
+
+docker build -q -t ship-tools - >/dev/null <<'D'
+FROM python:3.13-slim
+RUN pip install --no-cache-dir --root-user-action=ignore cryptography==46.0.3
+D
+embed() { docker run --rm --network none -v "$src:/w" -w /w -e LICENSE_ISSUER_PUBLIC_KEYS_JSON="$keys" ship-tools \
+  python scripts/embed_license_trust_anchors.py --require-nonempty; }
+
+# Packages are installed once and shared by every check and by the image build.
+docker build -q --target deps -t "ship-deps:$sha" . >/dev/null
+docker build -q -t "ship-checks:$sha" - >/dev/null <<D
+FROM ship-deps:$sha
+RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
+D
+say "packages ready"
+
+# Checks see the source exactly as committed; the key ring is added afterwards, for the image only.
+cp -a "$src" "$logs/checked"
+check() { # name, command
+  docker run --rm --label "ship=$run" --cpu-shares 256 --memory 5g --network none -v "$logs/checked:/src:ro" -v ship-cache:/cache \
+    -e DATABASE_URL=mysql://test:test@localhost:3306/dental_test -e NEXTAUTH_URL=http://localhost:3000 \
+    -e NEXTAUTH_SECRET=ci-test-secret-at-least-32-chars-long -e CRON_SECRET=ci-cron-secret \
+    -e ENCRYPTION_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef \
+    "ship-checks:$sha" sh -c "cp -a /src/. /app/ && $2"
+}
+backend_check() {
+  docker network create --label "ship=$run" "$run" >/dev/null
+  docker run -d --rm --label "ship=$run" --name "$run-db" --network "$run" --tmpfs /var/lib/postgresql/data \
+    -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=dental_test postgres:17-alpine >/dev/null
+  docker run --rm --label "ship=$run" --network "$run" -v "$logs/checked:/src:ro" -v ship-uv:/root/.cache/uv \
+    -e UV_LINK_MODE=copy -e BACKEND_DATABASE_URL="postgresql+asyncpg://postgres@$run-db:5432/dental_test" \
+    ghcr.io/astral-sh/uv:0.8-python3.13-bookworm-slim \
+    sh -c 'cp -a /src /w && cd /w/backend && uv sync -q --frozen && uv run pytest -q && uv run alembic upgrade head'
+}
+image() { docker build -q --build-arg TYPES_CHECKED_SEPARATELY=1 -t "$STORE/dental-erp:$sha" . >/dev/null; }
+
+embed
+declare -A jobs
+start_job() { local name=$1; shift; ("$@" >"$logs/$name" 2>&1; code=$?; say "$name: $([[ $code == 0 ]] && echo ok || echo FAILED)"; exit $code) & jobs[$name]=$!; }
+# One test searches the repository with git, so give it one.
+start_job tests check tests 'git init -q && git add -A && npx vitest run --reporter=dot'
+start_job types check types 'npx tsc --noEmit --incremental --tsBuildInfoFile /cache/types'
+start_job lint check lint 'npx eslint . --quiet --cache --cache-strategy content --cache-location /cache/eslint'
+start_job format check format 'npx prettier --check . --cache --cache-strategy content --cache-location /cache/prettier'
+start_job image image
+if [[ $what == app+backend ]]; then
+  start_job backend-tests backend_check
+  start_job backend-image docker build -q -t "$STORE/dental-erp-backend:$sha" backend
+fi
+failed=0
+for name in "${!jobs[@]}"; do
+  wait "${jobs[$name]}" || { failed=1; echo "--- $name"; tail -n 40 "$logs/$name"; }
+done
+[[ $failed == 0 ]] || { say "stopped: nothing was sent to any clinic"; exit 1; }
+
+echo "$sha" > "$mark"
+[[ $what == app ]] || echo "$sha" > "${mark%+backend}"   # a full pass covers an app-only update
+find "$ROOT/passed" -type f -mtime +30 -delete
+push
+# Keep the five newest of our own builds; older ones can be rebuilt.
+for image in ship-checks ship-deps "$STORE/dental-erp" "$STORE/dental-erp-backend"; do
+  docker images "$image" --format '{{.Repository}}:{{.Tag}}' | tail -n +6 | xargs -r docker rmi >/dev/null 2>&1 || true
+done
+say "build finished"
+echo "SHA $sha"
