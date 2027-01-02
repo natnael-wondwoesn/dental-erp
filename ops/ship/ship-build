@@ -130,6 +130,7 @@ done
 [[ $failed == 0 ]] || { say "stopped: nothing was sent to any clinic"; exit 1; }
 
 echo "$sha" > "$mark"
+[[ $what == app ]] || echo "$sha" > "${mark%+backend}"   # a full pass covers an app-only update
 find "$ROOT/passed" -type f -mtime +30 -delete
 push
 # Keep the five newest of our own builds; older ones can be rebuilt.
