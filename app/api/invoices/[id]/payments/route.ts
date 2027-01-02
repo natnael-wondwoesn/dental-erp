@@ -1,4 +1,3 @@
-import { currentBerhanuInvoiceDay } from '@/lib/berhanu-invoices'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAuthAndRole } from '@/lib/api-helpers'
@@ -7,7 +6,7 @@ import { PaymentMethod } from '@prisma/client'
 
 // GET - Get payments for an invoice
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { error, hospitalId, limitedBilling } = await requireAuthAndRole([
+  const { error, hospitalId } = await requireAuthAndRole([
     'ADMIN',
     'ACCOUNTANT',
     'RECEPTIONIST',
@@ -25,7 +24,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       where: {
         id,
         hospitalId,
-        ...(limitedBilling && { createdAt: currentBerhanuInvoiceDay(true) }),
       },
       select: {
         id: true,
@@ -62,7 +60,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
 // POST - Record a payment for an invoice
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { error, hospitalId, limitedBilling, session } = await requireAuthAndRole([
+  const { error, hospitalId, session } = await requireAuthAndRole([
     'ADMIN',
     'ACCOUNTANT',
     'RECEPTIONIST',
@@ -109,7 +107,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       where: {
         id,
         hospitalId,
-        ...(limitedBilling && { createdAt: currentBerhanuInvoiceDay(true) }),
       },
     })
 
@@ -204,7 +201,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         where: {
           id,
           hospitalId,
-          ...(limitedBilling && { createdAt: currentBerhanuInvoiceDay(true) }),
         },
         include: {
           patient: {

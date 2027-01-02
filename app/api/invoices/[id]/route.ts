@@ -1,4 +1,3 @@
-import { currentBerhanuInvoiceDay } from '@/lib/berhanu-invoices'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAuthAndRole } from '@/lib/api-helpers'
@@ -27,7 +26,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       where: {
         id,
         hospitalId,
-        ...(limitedBilling && { createdAt: currentBerhanuInvoiceDay(true) }),
       },
       include: {
         patient: {
@@ -87,7 +85,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }
 
     return NextResponse.json(
-      limitedBilling ? { ...invoice, insuranceClaim: null, todayOnly: true } : invoice
+      limitedBilling ? { ...invoice, insuranceClaim: null, limitedBilling: true } : invoice
     )
   } catch (error) {
     console.error('Error fetching invoice:', error)
@@ -118,7 +116,7 @@ const LOCKED_STATUSES: InvoiceStatus[] = ['PAID', 'REFUNDED', 'CANCELLED']
 
 // PUT - Update (edit) an invoice
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { error, hospitalId, limitedBilling, session } = await requireAuthAndRole()
+  const { error, hospitalId, session } = await requireAuthAndRole()
   if (error || !hospitalId) {
     return error || NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
@@ -146,7 +144,6 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       where: {
         id,
         hospitalId,
-        ...(limitedBilling && { createdAt: currentBerhanuInvoiceDay(true) }),
       },
       include: { payments: true },
     })
@@ -261,7 +258,6 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
         where: {
           id,
           hospitalId,
-          ...(limitedBilling && { createdAt: currentBerhanuInvoiceDay(true) }),
         },
         data: updateData,
         include: {
@@ -303,7 +299,7 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const { error, hospitalId, limitedBilling, session } = await requireAuthAndRole()
+  const { error, hospitalId, session } = await requireAuthAndRole()
   if (error || !hospitalId) {
     return error || NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
@@ -324,7 +320,6 @@ export async function DELETE(
       where: {
         id,
         hospitalId,
-        ...(limitedBilling && { createdAt: currentBerhanuInvoiceDay(true) }),
       },
       include: {
         payments: true,
@@ -374,7 +369,6 @@ export async function DELETE(
         where: {
           id,
           hospitalId,
-          ...(limitedBilling && { createdAt: currentBerhanuInvoiceDay(true) }),
         },
         data: { status: 'CANCELLED' },
       })
