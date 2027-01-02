@@ -22,6 +22,7 @@ import subprocess
 import sys
 import time
 import tempfile
+import threading
 import urllib.error
 import urllib.request
 from datetime import UTC, datetime
@@ -46,8 +47,18 @@ TEMPLATE_ROOT = Path(__file__).resolve().parent / "templates"
 POLL_SECONDS = max(2, int(os.environ.get("POLL_SECONDS", "8")))
 
 
+LONG_POLL_SECONDS = 10
+REPORT_ATTEMPTS = 6
+
+
 class JobError(RuntimeError):
     pass
+
+
+class ControlPlaneError(JobError):
+    def __init__(self, status: int, body: str):
+        super().__init__(f"Control plane returned HTTP {status}: {body}")
+        self.status = status
 
 
 def request(path: str, *, method: str = "GET", payload: dict[str, Any] | None = None) -> tuple[int, Any]:
@@ -66,7 +77,7 @@ def request(path: str, *, method: str = "GET", payload: dict[str, Any] | None = 
         if exc.code == 204:
             return 204, None
         raw = exc.read().decode(errors="replace")
-        raise JobError(f"Control plane returned HTTP {exc.code}: {raw[:500]}") from exc
+        raise ControlPlaneError(exc.code, raw[:500]) from exc
 
 
 def run(args: list[str], *, cwd: Path | None = None, stdout: Any = None, timeout: int = 900) -> subprocess.CompletedProcess[bytes]:
@@ -351,8 +362,24 @@ def report(job_id: str, status: str, *, result: dict[str, Any] | None = None, er
     )
 
 
-def tick() -> bool:
-    status, raw = request("/api/platform/worker/jobs/next")
+def deliver(job_id: str, status: str, **outcome: Any) -> None:
+    """Report until the control site answers. A lost report leaves the clinic's controls blocked."""
+    for attempt in range(REPORT_ATTEMPTS):
+        try:
+            return report(job_id, status, **outcome)
+        except (OSError, JobError) as exc:
+            if isinstance(exc, ControlPlaneError) and exc.status < 500:
+                # 404 on a retry means the earlier attempt was saved but its answer was lost.
+                if exc.status == 404 and attempt:
+                    return
+                raise
+            if attempt == REPORT_ATTEMPTS - 1:
+                raise
+            time.sleep(min(2 ** attempt, 15))
+
+
+def tick(lane: str) -> bool:
+    status, raw = request(f"/api/platform/worker/jobs/next?lane={lane}&wait={LONG_POLL_SECONDS}")
     if status == 204:
         return False
     if not isinstance(raw, dict) or not isinstance(raw.get("id"), str):
@@ -361,10 +388,25 @@ def tick() -> bool:
     try:
         job = validate_job(raw)
         result = execute(job)
-        report(job_id, "SUCCEEDED", result=result)
     except Exception as exc:
-        report(job_id, "FAILED", error=str(exc)[:10_000])
+        deliver(job_id, "FAILED", error=str(exc)[:10_000])
+    else:
+        deliver(job_id, "SUCCEEDED", result=result)
     return True
+
+
+def serve(lane: str) -> None:
+    while True:
+        started = time.monotonic()
+        try:
+            worked = tick(lane)
+            # An empty answer normally follows a long wait. A quick one means the control site
+            # does not support waiting, so pause instead of hammering it.
+            if not worked and time.monotonic() - started < 1:
+                time.sleep(POLL_SECONDS)
+        except Exception as exc:
+            print(f"worker error ({lane}): {exc}", file=sys.stderr, flush=True)
+            time.sleep(POLL_SECONDS)
 
 
 def main() -> int:
@@ -373,14 +415,10 @@ def main() -> int:
         return 2
     CLIENT_ROOT.mkdir(parents=True, exist_ok=True)
     BACKUP_ROOT.mkdir(parents=True, exist_ok=True)
-    while True:
-        try:
-            worked = tick()
-            if not worked:
-                time.sleep(POLL_SECONDS)
-        except Exception as exc:
-            print(f"worker error: {exc}", file=sys.stderr, flush=True)
-            time.sleep(POLL_SECONDS)
+    # Two lanes: account jobs never wait behind a deploy or a new clinic.
+    threading.Thread(target=serve, args=("fast",), daemon=True).start()
+    serve("slow")
+    return 0
 
 
 if __name__ == "__main__":

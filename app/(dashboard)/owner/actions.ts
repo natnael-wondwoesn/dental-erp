@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { expireStaleJobs } from '@/lib/platform-jobs'
 import { prisma } from '@/lib/prisma'
 import {
   customerSchema,
@@ -95,6 +96,7 @@ export async function setSiteSuspended(data: FormData) {
   })
   if (!installation || installation.product.key !== 'landing-site')
     throw new Error('This action is only for landing-page sites')
+  await expireStaleJobs()
   const pending = await prisma.platformOperation.count({
     where: { installationId, status: { in: ['PENDING', 'RUNNING'] } },
   })
